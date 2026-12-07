@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { MonitoringProvider } from './contexts/MonitoringContext';
+import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -47,7 +48,7 @@ export function AppRoutes() {
         path="/"
         element={
           <RequireAuth>
-            <PlaceholderPage title="Dashboard Operasional TPST" />
+            <DashboardPage />
           </RequireAuth>
         }
       />
