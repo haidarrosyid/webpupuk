@@ -58,6 +58,7 @@ describe('DashboardPage', () => {
     const { repo } = await renderDashboard();
 
     expect(await screen.findByText(/ESP32 READY/i)).toBeInTheDocument();
+    expect(screen.getByText(/FW v1\.0\.0-sim/i)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Pupuk Padat' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Pupuk Cair' })).toBeInTheDocument();
     expect(screen.getByText(/PDT-2026-001/)).toBeInTheDocument();

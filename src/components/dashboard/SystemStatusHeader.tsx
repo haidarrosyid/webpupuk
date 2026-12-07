@@ -52,6 +52,14 @@ export function SystemStatusHeader({
           <span className="text-slate-600">
             Pembacaan terakhir {connectivity.readingAgeSec} dtk lalu
           </span>
+          {device.firmwareVersion && device.firmwareVersion !== '-' && (
+            <>
+              <span className="text-slate-400">·</span>
+              <span className="metric-value rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                FW v{device.firmwareVersion.replace(/^v/i, '')}
+              </span>
+            </>
+          )}
         </div>
       </div>
 

@@ -1,0 +1,75 @@
+{
+  "config": {
+    "moistureThreshold": 50,
+    "phMin": 6.0,
+    "phMax": 8.0,
+    "tankEmptyDistanceCm": 120,
+    "tankFullDistanceCm": 20,
+    "tankCapacityLiters": 200,
+    "staleTimeoutSec": 60
+  },
+  "device": {
+    "status": {
+      "ready": false,
+      "errorMessage": "Menunggu koneksi pertama perangkat ESP32 TPST UNDIP",
+      "lastHeartbeat": 0,
+      "rtcTime": "-",
+      "firmwareVersion": "1.0.0"
+    }
+  },
+  "sensors": {
+    "latest": {
+      "timestamp": 0,
+      "ackReadSensorNonce": 0,
+      "source": "periodic",
+      "solid": {
+        "nitrogen": 0,
+        "phosphorus": 0,
+        "potassium": 0,
+        "temperature": 0,
+        "moisture": 0
+      },
+      "liquid": {
+        "ph": 7.0,
+        "tds": 0,
+        "distanceCm": 120
+      },
+      "power": {
+        "voltageV": 0,
+        "currentA": 0,
+        "powerW": 0,
+        "energyKwh": 0
+      }
+    }
+  },
+  "actuators": {
+    "reported": {
+      "shredder": false,
+      "waterPump": false,
+      "mixerMode": "AUTO",
+      "mixerRunning": false,
+      "mixerTimerRemainingSec": 0,
+      "dosingPhUp": false,
+      "dosingPhDown": false,
+      "emergencyStop": false,
+      "updatedAt": 0
+    }
+  },
+  "commands": {
+    "readSensorNonce": 0,
+    "shredder": false,
+    "mixerMode": "AUTO",
+    "mixerManualRun": false,
+    "emergencyStop": false,
+    "requestedBy": "seed",
+    "requestedAt": 0
+  },
+  "users": {
+    "GANTI_DENGAN_UID_ADMIN_ANDA": {
+      "name": "Muchammad Haidar Rosyid",
+      "email": "admin@tpst.id",
+      "role": "admin",
+      "active": true
+    }
+  }
+}
