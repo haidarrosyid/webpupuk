@@ -1,5 +1,5 @@
 import { AlertTriangle, OctagonAlert } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 export interface ConfirmModalProps {
   open: boolean;
@@ -7,11 +7,15 @@ export interface ConfirmModalProps {
   description: string;
   confirmLabel: string;
   cancelLabel?: string;
+  badgeLabel?: string;
   variant: 'danger' | 'warning';
   loading?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
+
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function ConfirmModal({
   open,
@@ -19,18 +23,70 @@ export function ConfirmModal({
   description,
   confirmLabel,
   cancelLabel = 'Batal',
+  badgeLabel = 'Konfirmasi Tindakan',
   variant,
   loading = false,
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    openerRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    if (cancelBtnRef.current) {
+      cancelBtnRef.current.focus();
+    } else {
+      dialogRef.current?.focus();
+    }
+
+    return () => {
+      const opener = openerRef.current;
+      openerRef.current = null;
+      if (opener && opener.isConnected) {
+        opener.focus();
+      }
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !loading) {
+        e.preventDefault();
         onCancel();
+        return;
+      }
+
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        );
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+
+        if (e.shiftKey) {
+          if (active === first || !dialogRef.current.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !dialogRef.current.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
+
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, loading, onCancel]);
@@ -47,6 +103,8 @@ export function ConfirmModal({
       aria-labelledby="confirm-modal-title"
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className={`w-full max-w-md rounded-2xl border-2 bg-white p-6 shadow-2xl ${
           isDanger ? 'border-red-600' : 'border-amber-500'
         }`}
@@ -65,7 +123,7 @@ export function ConfirmModal({
                 isDanger ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-900'
               }`}
             >
-              Konfirmasi Pengaman
+              {badgeLabel}
             </span>
             <h2 id="confirm-modal-title" className="mt-2 text-lg font-bold text-[#0F1F16]">
               {title}
@@ -76,6 +134,7 @@ export function ConfirmModal({
 
         <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
           <button
+            ref={cancelBtnRef}
             type="button"
             disabled={loading}
             onClick={onCancel}

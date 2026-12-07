@@ -18,12 +18,26 @@ import {
   update,
   type Database,
 } from 'firebase/database';
+import {
+  createDefaultActuatorCommands,
+  createDefaultActuatorState,
+  createDefaultDeviceStatus,
+  createDefaultSensorSnapshot,
+  DEFAULT_SYSTEM_CONFIG,
+} from '../../config/defaultState';
 import { FIREBASE_PATHS } from '../../config/firebasePaths';
+import {
+  assertValidCreateBatchInput,
+  assertValidHarvestBatchInput,
+  assertValidSystemConfig,
+  resolveCommandDomainKeys,
+} from '../../domain/validators';
 import type {
   ActuatorCommandPatch,
   ActuatorCommands,
   ActuatorReportedState,
   Batch,
+  BatchNote,
   CreateBatchInput,
   DataSourceMode,
   DeviceStatus,
@@ -33,7 +47,6 @@ import type {
   SystemConfig,
   UserProfile,
 } from '../../types/monitoring';
-import { DEFAULT_SYSTEM_CONFIG } from '../mock/seedData';
 import type {
   MonitoringRepository,
   Unsubscribe,
@@ -46,49 +59,38 @@ interface PendingWaiter {
   reject: (err: Error) => void;
 }
 
-const FALLBACK_DEVICE: DeviceStatus = {
-  ready: false,
-  errorMessage: 'Menunggu data perangkat ESP32...',
-  lastHeartbeat: 0,
-  rtcTime: '-',
-  firmwareVersion: '-',
-};
+const FALLBACK_DEVICE: DeviceStatus = createDefaultDeviceStatus(
+  'Menunggu data perangkat ESP32...',
+);
+const FALLBACK_SENSOR: SensorSnapshot = createDefaultSensorSnapshot();
+const FALLBACK_ACTUATORS: ActuatorReportedState = createDefaultActuatorState();
+const FALLBACK_COMMANDS: ActuatorCommands = createDefaultActuatorCommands();
 
-const FALLBACK_SENSOR: SensorSnapshot = {
-  timestamp: 0,
-  source: 'periodic',
-  solid: { nitrogen: 0, phosphorus: 0, potassium: 0, temperature: 0, moisture: 0 },
-  liquid: { ph: 7, tds: 0, distanceCm: 120 },
-  power: { voltageV: 0, currentA: 0, powerW: 0, energyKwh: 0 },
-};
+function normalizeBatch(id: string, raw: Partial<Batch>): Batch {
+  const inputUnit = raw.inputUnit === 'L' ? 'L' : 'kg';
+  const harvestUnit = raw.harvestUnit === 'L' ? 'L' : raw.harvestUnit === 'kg' ? 'kg' : inputUnit;
+  const notes: BatchNote[] = Array.isArray(raw.notes)
+    ? raw.notes
+    : raw.notes && typeof raw.notes === 'object'
+      ? Object.values(raw.notes as Record<string, BatchNote>)
+      : [];
 
-const FALLBACK_ACTUATORS: ActuatorReportedState = {
-  shredder: false,
-  waterPump: false,
-  mixerMode: 'AUTO',
-  mixerRunning: false,
-  mixerTimerRemainingSec: 0,
-  dosingPhUp: false,
-  dosingPhDown: false,
-  emergencyStop: false,
-  updatedAt: 0,
-};
-
-const FALLBACK_COMMANDS: ActuatorCommands = {
-  readSensorNonce: 0,
-  shredder: false,
-  mixerMode: 'AUTO',
-  mixerManualRun: false,
-  emergencyStop: false,
-  requestedBy: '',
-  requestedAt: 0,
-};
-
-function resolveDomainKeys(patch: ActuatorCommandPatch): string[] {
-  const keys: string[] = [];
-  if (patch.shredder !== undefined) keys.push('shredder');
-  if (patch.mixerMode !== undefined || patch.mixerManualRun !== undefined) keys.push('mixer');
-  return keys.length > 0 ? keys : ['actuator'];
+  return {
+    id: raw.id || id,
+    code: raw.code ?? id,
+    type: raw.type === 'liquid' ? 'liquid' : 'solid',
+    status: raw.status === 'harvested' || raw.status === 'cancelled' ? raw.status : 'active',
+    startDate: typeof raw.startDate === 'number' ? raw.startDate : 0,
+    targetHarvestDate: typeof raw.targetHarvestDate === 'number' ? raw.targetHarvestDate : 0,
+    actualHarvestDate: typeof raw.actualHarvestDate === 'number' ? raw.actualHarvestDate : null,
+    inputMaterialDesc: raw.inputMaterialDesc ?? '',
+    inputAmount: typeof raw.inputAmount === 'number' ? raw.inputAmount : 0,
+    inputUnit,
+    harvestYield: typeof raw.harvestYield === 'number' ? raw.harvestYield : null,
+    harvestUnit,
+    createdBy: raw.createdBy ?? '',
+    notes,
+  };
 }
 
 export class FirebaseMonitoringRepository implements MonitoringRepository {
@@ -140,10 +142,11 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
   private async fetchUserProfile(uid: string, fallbackEmail: string): Promise<UserProfile> {
     const snap = await get(ref(this.db, FIREBASE_PATHS.userById(uid)));
     if (!snap.exists()) {
+      await signOut(this.auth);
       throw new Error('Profil peran pengguna belum terdaftar di Firebase RTDB (/users).');
     }
     const val = snap.val() as Partial<UserProfile>;
-    if (val.active === false) {
+    if (val.active !== true) {
       await signOut(this.auth);
       throw new Error('Akun ini berstatus nonaktif. Hubungi Admin TPST.');
     }
@@ -158,7 +161,12 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
 
   async login(email: string, password: string): Promise<UserProfile> {
     const cred = await signInWithEmailAndPassword(this.auth, email.trim(), password);
-    return this.fetchUserProfile(cred.user.uid, cred.user.email ?? email.trim());
+    try {
+      return await this.fetchUserProfile(cred.user.uid, cred.user.email ?? email.trim());
+    } catch (err) {
+      await signOut(this.auth).catch(() => {});
+      throw err;
+    }
   }
 
   async logout(): Promise<void> {
@@ -255,13 +263,9 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
           callback([]);
           return;
         }
-        const map = snap.val() as Record<string, Batch>;
+        const map = snap.val() as Record<string, Partial<Batch>>;
         const list = Object.entries(map)
-          .map(([id, item]) => ({
-            ...item,
-            id: item.id || id,
-            notes: Array.isArray(item.notes) ? item.notes : [],
-          }))
+          .map(([id, item]) => normalizeBatch(id, item ?? {}))
           .sort((a, b) => b.startDate - a.startDate);
         callback(list);
       },
@@ -278,13 +282,13 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
           callback([]);
           return;
         }
-        const map = snap.val() as Record<string, Omit<UserProfile, 'uid'>>;
+        const map = snap.val() as Record<string, Partial<Omit<UserProfile, 'uid'>>>;
         const list = Object.entries(map).map(([uid, item]) => ({
           uid,
-          name: item.name,
-          email: item.email,
-          role: item.role === 'admin' ? ('admin' as const) : ('operator' as const),
-          active: item.active !== false,
+          name: item?.name ?? uid,
+          email: item?.email ?? '',
+          role: item?.role === 'admin' ? ('admin' as const) : ('operator' as const),
+          active: item?.active === true,
         }));
         callback(list);
       },
@@ -321,13 +325,27 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
         ref(this.db, FIREBASE_PATHS.latestSensor),
         (snap) => {
           if (settled || !snap.exists()) return;
-          const val = snap.val() as SensorSnapshot;
-          if (val.ackReadSensorNonce === nonce || val.timestamp > prevTimestamp) {
+          const raw = snap.val() as Partial<SensorSnapshot>;
+          const merged: SensorSnapshot = {
+            ...FALLBACK_SENSOR,
+            ...raw,
+            solid: { ...FALLBACK_SENSOR.solid, ...(raw.solid ?? {}) },
+            liquid: { ...FALLBACK_SENSOR.liquid, ...(raw.liquid ?? {}) },
+            power: { ...FALLBACK_SENSOR.power, ...(raw.power ?? {}) },
+          };
+          const hasAckNonce =
+            raw.ackReadSensorNonce !== undefined && raw.ackReadSensorNonce !== null;
+          const isAcknowledged = hasAckNonce
+            ? raw.ackReadSensorNonce === nonce
+            : merged.timestamp > prevTimestamp;
+
+          if (isAcknowledged) {
             settled = true;
+            this.latestSensorTimestamp = merged.timestamp;
             const existing = this.pendingWaiters.get(waiterKey);
             if (existing) clearTimeout(existing.timeoutId);
             cleanup();
-            resolve(val);
+            resolve(merged);
           }
         },
         (err) => {
@@ -361,7 +379,7 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
     requestedBy: string,
   ): Promise<ActuatorReportedState> {
     const prev = { ...this.latestReportedActuators };
-    const domainKeys = resolveDomainKeys(patch);
+    const domainKeys = resolveCommandDomainKeys(patch);
     for (const key of domainKeys) {
       this.clearWaiter(key, 'Perintah sebelumnya digantikan oleh perintah terbaru.');
     }
@@ -468,41 +486,12 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
   }
 
   async updateConfig(config: SystemConfig): Promise<void> {
-    if (
-      !Number.isFinite(config.moistureThreshold) ||
-      config.moistureThreshold < 0 ||
-      config.moistureThreshold > 100
-    ) {
-      throw new Error('Ambang Batas kelembapan harus berada antara 0% hingga 100%.');
-    }
-    if (
-      !Number.isFinite(config.phMin) ||
-      !Number.isFinite(config.phMax) ||
-      config.phMin < 0 ||
-      config.phMax > 14 ||
-      config.phMin >= config.phMax
-    ) {
-      throw new Error('Rentang pH harus berada antara 0 hingga 14 dengan pH Minimum < pH Maksimum.');
-    }
-    if (!Number.isFinite(config.tankFullDistanceCm) || config.tankFullDistanceCm < 0) {
-      throw new Error('Jarak tangki penuh (blind zone) tidak boleh negatif.');
-    }
-    if (
-      !Number.isFinite(config.tankEmptyDistanceCm) ||
-      config.tankEmptyDistanceCm <= config.tankFullDistanceCm
-    ) {
-      throw new Error('Jarak tangki kosong harus lebih besar dari jarak tangki penuh (blind zone).');
-    }
-    if (!Number.isFinite(config.tankCapacityLiters) || config.tankCapacityLiters <= 0) {
-      throw new Error('Kapasitas tangki harus lebih dari 0 liter.');
-    }
-    if (!Number.isFinite(config.staleTimeoutSec) || config.staleTimeoutSec < 10) {
-      throw new Error('Batas timeout offline/usang minimal 10 detik.');
-    }
+    assertValidSystemConfig(config);
     await set(ref(this.db, FIREBASE_PATHS.config), config);
   }
 
   async createBatch(input: CreateBatchInput): Promise<Batch> {
+    assertValidCreateBatchInput(input);
     const existingSnap = await get(ref(this.db, FIREBASE_PATHS.batches));
     if (existingSnap.exists()) {
       const existing = Object.values(existingSnap.val() as Record<string, Batch>);
@@ -546,9 +535,9 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
     if (!snap.exists()) {
       throw new Error('Batch Produksi tidak ditemukan.');
     }
-    const existing = snap.val() as Batch;
+    const existing = normalizeBatch(batchId, snap.val() as Partial<Batch>);
     const notes = [
-      ...(Array.isArray(existing.notes) ? existing.notes : []),
+      ...existing.notes,
       {
         id: `note_${Date.now()}`,
         timestamp: Date.now(),
@@ -566,11 +555,9 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
     if (!snap.exists()) {
       throw new Error('Batch Produksi tidak ditemukan.');
     }
-    const existing = snap.val() as Batch;
-    if (input.actualHarvestDate < existing.startDate) {
-      throw new Error('Tanggal panen aktual tidak boleh lebih awal dari tanggal mulai batch.');
-    }
-    const notes = Array.isArray(existing.notes) ? [...existing.notes] : [];
+    const existing = normalizeBatch(batchId, snap.val() as Partial<Batch>);
+    assertValidHarvestBatchInput(input, existing.startDate);
+    const notes = [...existing.notes];
     if (input.harvestNote && input.harvestNote.trim()) {
       notes.push({
         id: `note_harvest_${Date.now()}`,
@@ -595,9 +582,9 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
     if (!snap.exists()) {
       throw new Error('Batch Produksi tidak ditemukan.');
     }
-    const existing = snap.val() as Batch;
+    const existing = normalizeBatch(batchId, snap.val() as Partial<Batch>);
     const now = Date.now();
-    const notes = Array.isArray(existing.notes) ? [...existing.notes] : [];
+    const notes = [...existing.notes];
     if (reason && reason.trim()) {
       notes.push({
         id: `note_cancel_${now}`,
@@ -638,19 +625,25 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
   }
 
   async upsertUser(input: UpsertUserInput): Promise<UserProfile> {
-    if (!input.uid) {
+    const uid = input.uid?.trim();
+    if (!uid) {
       throw new Error(
         'Pada Mode Firebase Live, buat akun autentikasi baru terlebih dahulu di Firebase Console lalu daftarkan UID-nya di sini.',
       );
     }
+    const name = input.name.trim();
+    const email = input.email.trim().toLowerCase();
+    if (!name || !email) {
+      throw new Error('Nama dan email pengguna wajib diisi.');
+    }
     const profile: Omit<UserProfile, 'uid'> = {
-      name: input.name.trim(),
-      email: input.email.trim().toLowerCase(),
+      name,
+      email,
       role: input.role,
       active: input.active,
     };
-    await update(ref(this.db, FIREBASE_PATHS.userById(input.uid)), profile);
-    return { uid: input.uid, ...profile };
+    await update(ref(this.db, FIREBASE_PATHS.userById(uid)), profile);
+    return { uid, ...profile };
   }
 
   async toggleUserActive(uid: string, active: boolean): Promise<UserProfile> {

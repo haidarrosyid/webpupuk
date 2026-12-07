@@ -1,4 +1,10 @@
 import { filterLogsByRange } from '../../domain/csvExport';
+import {
+  assertValidCreateBatchInput,
+  assertValidHarvestBatchInput,
+  assertValidSystemConfig,
+  resolveCommandDomainKeys,
+} from '../../domain/validators';
 import type {
   ActuatorCommandPatch,
   ActuatorCommands,
@@ -143,13 +149,6 @@ function isValidPersistedState(raw: unknown): raw is MockPersistedState {
       typeof u.password === 'string',
   );
   return usersValid;
-}
-
-function resolveCommandDomainKeys(patch: ActuatorCommandPatch): string[] {
-  const keys: string[] = [];
-  if (patch.shredder !== undefined) keys.push('shredder');
-  if (patch.mixerMode !== undefined || patch.mixerManualRun !== undefined) keys.push('mixer');
-  return keys.length > 0 ? keys : ['actuator'];
 }
 
 export class MockMonitoringRepository implements MonitoringRepository {
@@ -637,24 +636,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
   }
 
   async updateConfig(config: SystemConfig): Promise<void> {
-    if (!isFiniteNum(config.moistureThreshold) || config.moistureThreshold < 0 || config.moistureThreshold > 100) {
-      throw new Error('Ambang Batas kelembapan harus berada antara 0% hingga 100%.');
-    }
-    if (!isFiniteNum(config.phMin) || !isFiniteNum(config.phMax) || config.phMin < 0 || config.phMax > 14 || config.phMin >= config.phMax) {
-      throw new Error('Rentang pH harus berada antara 0 hingga 14 dengan pH Minimum < pH Maksimum.');
-    }
-    if (!isFiniteNum(config.tankFullDistanceCm) || config.tankFullDistanceCm < 0) {
-      throw new Error('Jarak tangki penuh (blind zone) tidak boleh negatif.');
-    }
-    if (!isFiniteNum(config.tankEmptyDistanceCm) || config.tankEmptyDistanceCm <= config.tankFullDistanceCm) {
-      throw new Error('Jarak tangki kosong harus lebih besar dari jarak tangki penuh (blind zone).');
-    }
-    if (!isFiniteNum(config.tankCapacityLiters) || config.tankCapacityLiters <= 0) {
-      throw new Error('Kapasitas tangki harus lebih dari 0 liter.');
-    }
-    if (!isFiniteNum(config.staleTimeoutSec) || config.staleTimeoutSec < 10) {
-      throw new Error('Batas timeout offline/usang minimal 10 detik.');
-    }
+    assertValidSystemConfig(config);
 
     this.state.config = { ...config };
     const sim = evaluateStep(this.toSimState(), this.state.config, Date.now(), 0);
@@ -674,12 +656,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
         `Batch Produksi ${label} (${existingActive.code}) masih aktif. Selesaikan atau batalkan batch aktif terlebih dahulu.`,
       );
     }
-    if (input.inputAmount <= 0) {
-      throw new Error('Jumlah bahan masuk harus lebih dari 0.');
-    }
-    if (input.targetHarvestDate <= input.startDate) {
-      throw new Error('Target tanggal panen harus lebih besar dari tanggal mulai.');
-    }
+    assertValidCreateBatchInput(input);
 
     const batch: Batch = {
       id: `batch_${input.type}_${Date.now()}`,
@@ -732,17 +709,12 @@ export class MockMonitoringRepository implements MonitoringRepository {
   }
 
   async harvestBatch(batchId: string, input: HarvestBatchInput): Promise<Batch> {
-    if (input.harvestYield < 0 || !Number.isFinite(input.harvestYield)) {
-      throw new Error('Jumlah hasil panen tidak valid.');
-    }
     const idx = this.state.batches.findIndex((b) => b.id === batchId);
     if (idx === -1) {
       throw new Error('Batch Produksi tidak ditemukan.');
     }
     const target = this.state.batches[idx];
-    if (input.actualHarvestDate < target.startDate) {
-      throw new Error('Tanggal panen aktual tidak boleh lebih awal dari tanggal mulai batch.');
-    }
+    assertValidHarvestBatchInput(input, target.startDate);
     const notes = [...target.notes];
     if (input.harvestNote && input.harvestNote.trim()) {
       notes.push({

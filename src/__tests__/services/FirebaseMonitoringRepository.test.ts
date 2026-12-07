@@ -218,6 +218,175 @@ describe('FirebaseMonitoringRepository', () => {
     expect(logs.map((l) => l.id)).toEqual(['log_a', 'log_b']);
     repo.dispose();
   });
+
+  it('does NOT let periodic timestamp bumps bypass a stale ackReadSensorNonce, but falls back when ackReadSensorNonce is absent', async () => {
+    let latestCb: ((snap: unknown) => void) | null = null;
+    dbMocks.onValue.mockImplementation((_refObj: unknown, cb: (snap: unknown) => void) => {
+      latestCb = cb;
+      return vi.fn();
+    });
+
+    const repo = new FirebaseMonitoringRepository(mockAuth, mockDb, 10_000);
+    const readPromise = repo.requestManualSensorRead('uid_op');
+    await Promise.resolve();
+
+    const sentNonce = (dbMocks.update.mock.calls[0][1] as { readSensorNonce: number })
+      .readSensorNonce;
+
+    let resolved = false;
+    readPromise.then(() => {
+      resolved = true;
+    });
+
+    // Periodic read arrives with higher timestamp, but carries an OLDER ackReadSensorNonce
+    latestCb!({
+      exists: () => true,
+      val: () => ({
+        timestamp: sentNonce + 500,
+        ackReadSensorNonce: sentNonce - 10_000,
+        source: 'periodic',
+        solid: { nitrogen: 140, phosphorus: 60, potassium: 170, temperature: 36, moisture: 52 },
+        liquid: { ph: 6.8, tds: 920, distanceCm: 45 },
+        power: { voltageV: 220, currentA: 1.1, powerW: 242, energyKwh: 10 },
+      }),
+    });
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+
+    // Now the actual manual read arrives with matching ackReadSensorNonce
+    latestCb!({
+      exists: () => true,
+      val: () => ({
+        timestamp: sentNonce + 900,
+        ackReadSensorNonce: sentNonce,
+        source: 'manual',
+        solid: { nitrogen: 145, phosphorus: 62, potassium: 180, temperature: 36.5, moisture: 54 },
+        liquid: { ph: 6.9, tds: 950, distanceCm: 44 },
+        power: { voltageV: 221, currentA: 1.2, powerW: 265, energyKwh: 10.1 },
+      }),
+    });
+    const manualSnap = await readPromise;
+    expect(manualSnap.solid.temperature).toBe(36.5);
+
+    // Fallback check: partner firmware omits ackReadSensorNonce completely
+    const fallbackPromise = repo.requestManualSensorRead('uid_op');
+    await Promise.resolve();
+    latestCb!({
+      exists: () => true,
+      val: () => ({
+        timestamp: sentNonce + 2000,
+        source: 'manual',
+        solid: { nitrogen: 150, phosphorus: 65, potassium: 185, temperature: 37.1, moisture: 55 },
+        liquid: { ph: 7.0, tds: 960, distanceCm: 43 },
+        power: { voltageV: 222, currentA: 1.2, powerW: 266, energyKwh: 10.2 },
+      }),
+    });
+    const fallbackSnap = await fallbackPromise;
+    expect(fallbackSnap.solid.temperature).toBe(37.1);
+    repo.dispose();
+  });
+
+  it('normalizes RTDB-omitted null keys on cancelled/active batches and enforces batch input guards', async () => {
+    dbMocks.onValue.mockImplementation((_refObj: unknown, cb: (snap: unknown) => void) => {
+      cb({
+        exists: () => true,
+        val: () => ({
+          batch_cancelled_01: {
+            code: 'PDT-2026-099',
+            type: 'solid',
+            status: 'cancelled',
+            startDate: 1_796_000_000_000,
+            targetHarvestDate: 1_796_800_000_000,
+            inputMaterialDesc: 'Sampah organik',
+            inputAmount: 80,
+            inputUnit: 'kg',
+            createdBy: 'Admin',
+            // actualHarvestDate, harvestYield, notes omitted by Firebase RTDB null-stripping
+          },
+        }),
+      });
+      return vi.fn();
+    });
+
+    const repo = new FirebaseMonitoringRepository(mockAuth, mockDb);
+    let received: Array<{ actualHarvestDate: number | null; harvestYield: number | null; notes: unknown[] }> = [];
+    repo.subscribeBatches((list) => {
+      received = list;
+    });
+
+    expect(received).toHaveLength(1);
+    expect(received[0].actualHarvestDate).toBeNull();
+    expect(received[0].harvestYield).toBeNull();
+    expect(received[0].notes).toEqual([]);
+
+    // Shared batch guard parity with Mock
+    await expect(
+      repo.createBatch({
+        code: 'PDT-ERR',
+        type: 'solid',
+        startDate: 1000,
+        targetHarvestDate: 2000,
+        inputMaterialDesc: 'Test',
+        inputAmount: 0,
+        inputUnit: 'kg',
+        createdBy: 'Admin',
+      }),
+    ).rejects.toThrow(/lebih dari 0/i);
+
+    dbMocks.get.mockResolvedValueOnce({
+      exists: () => true,
+      val: () => ({ id: 'b1', startDate: 1000, createdBy: 'Admin', notes: [] }),
+    });
+    await expect(
+      repo.harvestBatch('b1', { actualHarvestDate: 2000, harvestYield: -5 }),
+    ).rejects.toThrow(/tidak valid/i);
+
+    repo.dispose();
+  });
+
+  it('signs out Firebase Auth session when /users/{uid} is missing or active !== true (matches RTDB rules)', async () => {
+    const repo = new FirebaseMonitoringRepository(mockAuth, mockDb);
+
+    // Case 1: missing /users/{uid}
+    authMocks.signInWithEmailAndPassword.mockResolvedValueOnce({
+      user: { uid: 'uid_missing', email: 'ghost@tpst.id' },
+    });
+    dbMocks.get.mockResolvedValueOnce({ exists: () => false });
+    await expect(repo.login('ghost@tpst.id', 'pw')).rejects.toThrow(/belum terdaftar/i);
+    expect(authMocks.signOut).toHaveBeenCalled();
+
+    // Case 2: /users/{uid} exists but active is undefined (not === true)
+    authMocks.signOut.mockClear();
+    authMocks.signInWithEmailAndPassword.mockResolvedValueOnce({
+      user: { uid: 'uid_pending', email: 'pending@tpst.id' },
+    });
+    dbMocks.get.mockResolvedValueOnce({
+      exists: () => true,
+      val: () => ({ name: 'Pending User', email: 'pending@tpst.id', role: 'operator' }),
+    });
+    await expect(repo.login('pending@tpst.id', 'pw')).rejects.toThrow(/nonaktif/i);
+    expect(authMocks.signOut).toHaveBeenCalled();
+
+    // subscribeUsers strictly treats active === true
+    dbMocks.onValue.mockImplementationOnce((_refObj: unknown, cb: (snap: unknown) => void) => {
+      cb({
+        exists: () => true,
+        val: () => ({
+          uid_a: { name: 'A', email: 'a@tpst.id', role: 'operator', active: true },
+          uid_b: { name: 'B', email: 'b@tpst.id', role: 'operator' },
+        }),
+      });
+      return vi.fn();
+    });
+    let list: Array<{ uid: string; active: boolean }> = [];
+    repo.subscribeUsers((u) => {
+      list = u;
+    });
+    expect(list.find((u) => u.uid === 'uid_a')?.active).toBe(true);
+    expect(list.find((u) => u.uid === 'uid_b')?.active).toBe(false);
+
+    repo.dispose();
+  });
 });
 
 describe('resolveInitialDataSourceMode', () => {

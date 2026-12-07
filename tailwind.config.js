@@ -11,7 +11,7 @@ export default {
         shell: {
           bg: '#0D261C',
           surface: '#16382A',
-          active: '#1D4D38',
+          active: '#194231',
           border: '#1E4635',
         },
         surface: {

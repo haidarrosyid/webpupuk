@@ -1,4 +1,5 @@
 import type { Batch, SensorLog, SystemConfig } from '../types/monitoring';
+import { formatWibDateTime } from '../utils/dateFormatting';
 import { calculateTankLevel } from './tankCalculations';
 
 const FORMULA_TRIGGER_RE = /^[=+\-@\t\r]/;
@@ -84,14 +85,7 @@ export function downsampleLogs(logs: SensorLog[], maxPoints: number): SensorLog[
 }
 
 function formatWibTimestamp(timestampMs: number): string {
-  const wibDate = new Date(timestampMs + 7 * 60 * 60 * 1000);
-  const yyyy = wibDate.getUTCFullYear();
-  const mm = String(wibDate.getUTCMonth() + 1).padStart(2, '0');
-  const dd = String(wibDate.getUTCDate()).padStart(2, '0');
-  const hh = String(wibDate.getUTCHours()).padStart(2, '0');
-  const min = String(wibDate.getUTCMinutes()).padStart(2, '0');
-  const sec = String(wibDate.getUTCSeconds()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd} ${hh}:${min}:${sec} WIB`;
+  return `${formatWibDateTime(timestampMs)} WIB`;
 }
 
 function formatSourceLabel(source: SensorLog['source']): string {

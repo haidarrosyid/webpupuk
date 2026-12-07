@@ -90,7 +90,7 @@ Dokumen ini adalah acuan sinkronisasi antara subsistem **Web Dashboard (Muchamma
 ## 2. Aturan Komunikasi Wajib (Firmware ESP32)
 
 1. **Firebase Server Timestamp (`{ ".sv": "timestamp" }`):** Gunakan server timestamp untuk `device/status/lastHeartbeat`, `sensors/latest/timestamp`, `sensorLogs/{id}/timestamp`, dan `actuators/reported/updatedAt`. RTC DS3231 dikirim ke `device/status/rtcTime` khusus tampilan UI.
-2. **Konfirmasi Baca Sensor Manual (`ackReadSensorNonce`):** Saat `/commands/readSensorNonce` berubah, ESP32 membaca seluruh sensor, menulis `/sensors/latest` dengan `ackReadSensorNonce` sama persis dengan `readSensorNonce`, dan mendorong 1 snapshot ke `/sensorLogs`.
+2. **Konfirmasi Baca Sensor Manual (`ackReadSensorNonce`):** Saat `/commands/readSensorNonce` berubah, ESP32 membaca seluruh sensor, menulis `/sensors/latest` dengan `ackReadSensorNonce` sama persis dengan `readSensorNonce`, dan mendorong 1 catatan Log Sensor ke `/sensorLogs`.
 3. **Pengaman TTL 15 Detik & Desired-vs-Reported:** Abaikan perintah `shredder = true` atau `mixerManualRun = true` jika `(serverNow - commands.requestedAt) > 15000 ms` agar motor tidak menyala mendadak saat WiFi pulih. Setiap perubahan relay wajib ditulis kembali ke `/actuators/reported`.
 4. **Emergency Stop Prioritas Tertinggi:** Jika `/commands/emergencyStop === true`, matikan seluruh 5 aktuator (`Motor Pencacah`, `Motor Pengaduk`, `Pompa Air`, `Dosing pH UP`, `Dosing pH DOWN`) dan laporkan ke `/actuators/reported`.
 5. **Frekuensi Penulisan Hemat Kuota Spark Plan:**

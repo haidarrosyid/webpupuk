@@ -125,4 +125,15 @@ describe('HistoryPage', () => {
     expect(csvText).toContain('Waktu (WIB)');
     repo.dispose();
   });
+
+  it('FR-06: provides selectable Nutrisi NPK (Padat) chart tab alongside solid, liquid, tank, and power charts', async () => {
+    const user = userEvent.setup();
+    const { repo } = await renderHistory('/history?batchId=batch_solid_001');
+
+    const npkTab = await screen.findByRole('tab', { name: /Nutrisi NPK \(Padat\)/i });
+    expect(npkTab).toBeInTheDocument();
+    await user.click(npkTab);
+    expect(npkTab).toHaveAttribute('aria-selected', 'true');
+    repo.dispose();
+  });
 });

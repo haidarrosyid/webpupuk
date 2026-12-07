@@ -7,6 +7,7 @@ import type {
   LiquidSensorReading,
   SystemConfig,
 } from '../../types/monitoring';
+import { getBatchProgressLabel } from '../../utils/dateFormatting';
 
 export interface LiquidFertilizerCardProps {
   liquid: LiquidSensorReading;
@@ -14,13 +15,6 @@ export interface LiquidFertilizerCardProps {
   config: SystemConfig;
   activeBatch: Batch | null;
   nowMs: number;
-}
-
-function getBatchProgressLabel(batch: Batch | null, nowMs: number): string {
-  if (!batch) return 'Tanpa Batch Aktif';
-  const totalDays = Math.max(1, Math.round((batch.targetHarvestDate - batch.startDate) / 86_400_000));
-  const elapsedDays = Math.max(1, Math.floor((nowMs - batch.startDate) / 86_400_000) + 1);
-  return `${batch.code} · Hari ${Math.min(elapsedDays, totalDays)} / ${totalDays}`;
 }
 
 export function LiquidFertilizerCard({
@@ -141,6 +135,26 @@ export function LiquidFertilizerCard({
             </div>
             {/* Effective Liquid Area */}
             <div className="relative flex flex-1 items-end bg-slate-50">
+              {/* 95% High Safety Mark */}
+              <div
+                data-testid="tank-mark-95"
+                className="pointer-events-none absolute inset-x-0 z-10 flex items-center justify-end border-t border-dashed border-amber-600/80 pr-1"
+                style={{ bottom: '95%' }}
+              >
+                <span className="metric-value rounded bg-white/85 px-1 text-[9px] font-bold leading-tight text-amber-800">
+                  95%
+                </span>
+              </div>
+              {/* 15% Low Safety Mark */}
+              <div
+                data-testid="tank-mark-15"
+                className="pointer-events-none absolute inset-x-0 z-10 flex items-center justify-end border-t border-dashed border-amber-600/80 pr-1"
+                style={{ bottom: '15%' }}
+              >
+                <span className="metric-value rounded bg-white/85 px-1 text-[9px] font-bold leading-tight text-amber-800">
+                  15%
+                </span>
+              </div>
               <div
                 className="w-full bg-gradient-to-b from-cyan-400 to-hydro-600 transition-all duration-300"
                 style={{ height: `${tank.levelPercent}%` }}

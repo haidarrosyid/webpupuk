@@ -160,6 +160,69 @@ describe('SettingsPage', () => {
     await user.click(toggleButtons[toggleButtons.length - 1]);
     expect(await screen.findByRole('button', { name: /^Aktifkan$/i })).toBeInTheDocument();
 
+    // Admin can also change another user's role inline
+    const roleSelect = screen.getByLabelText(/Peran Operator Lapangan 2/i);
+    await user.selectOptions(roleSelect, 'admin');
+    await waitFor(() => expect(roleSelect).toHaveValue('admin'));
+
     repo.dispose();
+  });
+
+  it('supports Firebase Live UID registration and role update in UserManagementPanel (Spec §2.5)', async () => {
+    const user = userEvent.setup();
+    const { UserManagementPanel } = await import('../../components/settings/UserManagementPanel');
+    const onUpsertUser = vi.fn().mockResolvedValue(undefined);
+    const onToggleActive = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <UserManagementPanel
+        users={[
+          {
+            uid: 'uid_admin_live',
+            name: 'Admin Live',
+            email: 'admin@undip.ac.id',
+            role: 'admin',
+            active: true,
+          },
+          {
+            uid: 'uid_op_live',
+            name: 'Operator Live',
+            email: 'op@undip.ac.id',
+            role: 'operator',
+            active: true,
+          },
+        ]}
+        currentUserUid="uid_admin_live"
+        dataSourceMode="firebase"
+        onUpsertUser={onUpsertUser}
+        onToggleActive={onToggleActive}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Daftarkan UID/i }));
+    await user.type(screen.getByLabelText(/Firebase Auth UID/i), 'uid_haryo_01');
+    await user.type(screen.getByLabelText(/Nama Lengkap/i), 'Haryo Tejo Baskoro');
+    await user.type(screen.getByLabelText(/Email Akun/i), 'haryo@undip.ac.id');
+    await user.selectOptions(screen.getByLabelText(/Peran Akses/i), 'admin');
+    await user.click(screen.getByRole('button', { name: /Simpan Profil UID/i }));
+
+    expect(onUpsertUser).toHaveBeenCalledWith({
+      uid: 'uid_haryo_01',
+      name: 'Haryo Tejo Baskoro',
+      email: 'haryo@undip.ac.id',
+      role: 'admin',
+      active: true,
+      password: undefined,
+    });
+
+    // Inline role update in Firebase Live mode
+    await user.selectOptions(screen.getByLabelText(/Peran Operator Live/i), 'admin');
+    expect(onUpsertUser).toHaveBeenLastCalledWith({
+      uid: 'uid_op_live',
+      name: 'Operator Live',
+      email: 'op@undip.ac.id',
+      role: 'admin',
+      active: true,
+    });
   });
 });

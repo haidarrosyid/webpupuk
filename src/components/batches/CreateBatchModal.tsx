@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Batch, BatchType, CreateBatchInput } from '../../types/monitoring';
+import { toDateInputValue } from '../../utils/dateFormatting';
 
 export interface CreateBatchModalProps {
   open: boolean;
@@ -9,14 +10,6 @@ export interface CreateBatchModalProps {
   createdBy: string;
   onSubmit: (input: CreateBatchInput) => Promise<void>;
   onClose: () => void;
-}
-
-function toDateInputValue(ts: number): string {
-  const d = new Date(ts);
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
 }
 
 function suggestBatchCode(type: BatchType, existing: Batch[]): string {
@@ -142,7 +135,7 @@ export function CreateBatchModal({
         {error && (
           <div
             role="alert"
-            className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800"
+            className="mt-4 rounded-xl border border-amber-400 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-950"
           >
             {error}
           </div>

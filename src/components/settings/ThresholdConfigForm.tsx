@@ -1,5 +1,6 @@
 import { CheckCircle2, Save } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
+import { validateSystemConfig } from '../../domain/validators';
 import type { SystemConfig } from '../../types/monitoring';
 
 export interface ThresholdConfigFormProps {
@@ -53,37 +54,9 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
       staleTimeoutSec: Number(staleTimeoutSec),
     };
 
-    if (!Number.isFinite(next.moistureThreshold) || next.moistureThreshold < 0 || next.moistureThreshold > 100) {
-      setError('Ambang Batas Kelembapan harus berada antara 0% hingga 100%.');
-      return;
-    }
-    if (
-      !Number.isFinite(next.phMin) ||
-      !Number.isFinite(next.phMax) ||
-      next.phMin < 0 ||
-      next.phMax > 14 ||
-      next.phMin >= next.phMax
-    ) {
-      setError('Rentang pH harus antara 0 hingga 14 dengan pH Minimum lebih kecil dari pH Maksimum.');
-      return;
-    }
-    if (!Number.isFinite(next.tankFullDistanceCm) || next.tankFullDistanceCm < 0) {
-      setError('Jarak tangki penuh (blind zone) tidak boleh negatif.');
-      return;
-    }
-    if (
-      !Number.isFinite(next.tankEmptyDistanceCm) ||
-      next.tankEmptyDistanceCm <= next.tankFullDistanceCm
-    ) {
-      setError('Jarak tangki kosong harus lebih besar dari jarak tangki penuh (blind zone).');
-      return;
-    }
-    if (!Number.isFinite(next.tankCapacityLiters) || next.tankCapacityLiters <= 0) {
-      setError('Kapasitas tangki harus lebih dari 0 liter.');
-      return;
-    }
-    if (!Number.isFinite(next.staleTimeoutSec) || next.staleTimeoutSec < 10) {
-      setError('Batas timeout offline/usang minimal 10 detik.');
+    const validationError = validateSystemConfig(next);
+    if (validationError) {
+      setError(validationError);
       return;
     }
 
@@ -107,7 +80,7 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
       {error && (
         <div
           role="alert"
-          className="mt-3 rounded-xl border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800"
+          className="mt-3 rounded-xl border border-amber-400 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-950"
         >
           {error}
         </div>

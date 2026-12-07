@@ -6,6 +6,7 @@ import type {
   SolidSensorReading,
   SystemConfig,
 } from '../../types/monitoring';
+import { getBatchProgressLabel } from '../../utils/dateFormatting';
 
 export interface SolidFertilizerCardProps {
   solid: SolidSensorReading;
@@ -16,13 +17,6 @@ export interface SolidFertilizerCardProps {
   capabilities: ActuatorCapabilities;
   shredderPending: boolean;
   onRequestShredderToggle: (nextOn: boolean) => void;
-}
-
-function getBatchProgressLabel(batch: Batch | null, nowMs: number): string {
-  if (!batch) return 'Tanpa Batch Aktif';
-  const totalDays = Math.max(1, Math.round((batch.targetHarvestDate - batch.startDate) / 86_400_000));
-  const elapsedDays = Math.max(1, Math.floor((nowMs - batch.startDate) / 86_400_000) + 1);
-  return `${batch.code} · Hari ${Math.min(elapsedDays, totalDays)} / ${totalDays}`;
 }
 
 export function SolidFertilizerCard({
@@ -37,10 +31,16 @@ export function SolidFertilizerCard({
 }: SolidFertilizerCardProps) {
   const isMoistureLow = solid.moisture < config.moistureThreshold;
   const clampedMoisture = Math.min(100, Math.max(0, solid.moisture));
+  const clampedTarget = Math.min(100, Math.max(0, config.moistureThreshold));
 
-  // Semi-circle SVG arc geometry (radius 44, circumference half = PI * 44 ~= 138.23)
+  // Semi-circle SVG arc geometry (center 60,60, radius 44, circumference half = PI * 44 ~= 138.23)
   const arcHalfLen = Math.PI * 44;
   const arcFillLen = (clampedMoisture / 100) * arcHalfLen;
+  const targetAngle = Math.PI * (1 - clampedTarget / 100);
+  const tickX1 = 60 + 35 * Math.cos(targetAngle);
+  const tickY1 = 60 - 35 * Math.sin(targetAngle);
+  const tickX2 = 60 + 53 * Math.cos(targetAngle);
+  const tickY2 = 60 - 53 * Math.sin(targetAngle);
 
   const npkItems = [
     { label: 'Nitrogen (N)', value: solid.nitrogen, target: 150, max: 220, color: 'bg-brand-700' },
@@ -79,7 +79,7 @@ export function SolidFertilizerCard({
             Kelembapan Media (Ambang {config.moistureThreshold}%)
           </div>
           <div className="relative mx-auto mt-2 flex w-36 flex-col items-center">
-            <svg viewBox="0 0 120 70" className="h-20 w-36" aria-hidden="true">
+            <svg viewBox="0 0 120 72" className="h-20 w-36" aria-hidden="true">
               <path
                 d="M 16 60 A 44 44 0 0 1 104 60"
                 fill="none"
@@ -95,6 +95,18 @@ export function SolidFertilizerCard({
                 strokeLinecap="round"
                 strokeDasharray={`${arcFillLen} ${arcHalfLen}`}
               />
+              <line
+                data-testid="moisture-target-tick"
+                x1={tickX1}
+                y1={tickY1}
+                x2={tickX2}
+                y2={tickY2}
+                stroke="#0F1F16"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              >
+                <title>{`Target Ambang Batas ${config.moistureThreshold}%`}</title>
+              </line>
             </svg>
             <div className="metric-value -mt-8 text-2xl font-extrabold text-[#0F1F16]">
               {solid.moisture.toFixed(1)}%
@@ -104,7 +116,7 @@ export function SolidFertilizerCard({
                 isMoistureLow ? 'text-amber-800' : 'text-brand-700'
               }`}
             >
-              {isMoistureLow ? `RENDAH (< ${config.moistureThreshold}%)` : 'Optimal'}
+              {isMoistureLow ? `RENDAH (< ${config.moistureThreshold}%)` : `Optimal (Target ${config.moistureThreshold}%)`}
             </div>
           </div>
         </div>
@@ -128,7 +140,23 @@ export function SolidFertilizerCard({
 
       {/* NPK 6-in-1 Bullet Charts */}
       <div className="rounded-xl border border-surface-border bg-surface-canvas/60 p-4">
-        <div className="text-xs font-bold text-[#0F1F16]">Profil Nutrisi NPK 6-in-1</div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-bold text-[#0F1F16]">Profil Nutrisi NPK 6-in-1</div>
+          <div className="flex items-center gap-2 text-[10px] font-semibold text-slate-500">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-sm bg-amber-100 ring-1 ring-amber-300" />
+              Rendah
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-sm bg-emerald-100 ring-1 ring-emerald-200" />
+              Sedang
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-sm bg-emerald-200 ring-1 ring-emerald-300" />
+              Optimal
+            </span>
+          </div>
+        </div>
         <div className="mt-3 space-y-2.5">
           {npkItems.map((item) => {
             const pct = Math.min(100, Math.max(0, (item.value / item.max) * 100));
@@ -136,13 +164,22 @@ export function SolidFertilizerCard({
             return (
               <div key={item.label} className="grid grid-cols-[96px_1fr_76px] items-center gap-3">
                 <span className="text-xs font-semibold text-slate-700">{item.label}</span>
-                <div className="relative h-2.5 rounded-full bg-surface-muted">
+                <div className="relative h-3 rounded-full bg-surface-muted">
+                  {/* Qualitative background range bands */}
                   <div
-                    className={`h-2.5 rounded-full ${item.color}`}
+                    className="absolute inset-0 flex overflow-hidden rounded-full"
+                    aria-hidden="true"
+                  >
+                    <div className="h-full w-[35%] bg-amber-100/90" />
+                    <div className="h-full w-[35%] bg-emerald-100/75" />
+                    <div className="h-full w-[30%] bg-emerald-200/80" />
+                  </div>
+                  <div
+                    className={`relative top-[3px] h-1.5 rounded-full ${item.color}`}
                     style={{ width: `${pct}%` }}
                   />
                   <span
-                    className="absolute -top-1 h-[18px] w-0.5 bg-[#0F1F16]"
+                    className="absolute -top-0.5 h-4 w-0.5 bg-[#0F1F16]"
                     style={{ left: `${targetPct}%` }}
                     title={`Target ${item.target} mg/kg`}
                   />

@@ -99,7 +99,7 @@ export function DataSourcePanel({ sectionNumber = 3 }: DataSourcePanelProps) {
       {errorMsg && (
         <div
           role="alert"
-          className="mt-3 rounded-xl border border-red-300 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-800"
+          className="mt-3 rounded-xl border border-amber-400 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-950"
         >
           {errorMsg}
         </div>
@@ -151,7 +151,7 @@ export function DataSourcePanel({ sectionNumber = 3 }: DataSourcePanelProps) {
             <button
               type="button"
               onClick={() => setResetOpen(true)}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border-2 border-red-400 bg-white px-4 text-xs font-extrabold text-red-700 transition-colors hover:bg-red-50"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border-2 border-amber-500 bg-white px-4 text-xs font-extrabold text-amber-900 transition-colors hover:bg-amber-50"
             >
               <RotateCcw className="h-4 w-4" />
               <span>Reset Data Simulasi ke Awal</span>
@@ -165,7 +165,7 @@ export function DataSourcePanel({ sectionNumber = 3 }: DataSourcePanelProps) {
         title="Reset Data Simulasi ke Kondisi Awal?"
         description="Seluruh perubahan Batch Produksi, Catatan Batch, Log Sensor simulasi, dan akun demo lokal di localStorage akan dikembalikan ke data awal."
         confirmLabel="Ya, Reset Data Simulasi"
-        variant="danger"
+        variant="warning"
         onConfirm={() => void handleConfirmReset()}
         onCancel={() => setResetOpen(false)}
       />

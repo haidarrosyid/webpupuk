@@ -118,7 +118,7 @@ export function LogTable({ logs, config }: LogTableProps) {
                       <td
                         className={`metric-value px-3 py-2.5 font-semibold ${
                           row.liquid.ph < config.phMin || row.liquid.ph > config.phMax
-                            ? 'text-red-700'
+                            ? 'text-amber-800'
                             : 'text-slate-800'
                         }`}
                       >

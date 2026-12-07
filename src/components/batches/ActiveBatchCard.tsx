@@ -1,6 +1,7 @@
 import { Droplet, Leaf, Lock, Plus } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Batch, BatchType } from '../../types/monitoring';
+import { formatDateShort } from '../../utils/dateFormatting';
 
 export interface ActiveBatchCardProps {
   type: BatchType;
@@ -10,14 +11,6 @@ export interface ActiveBatchCardProps {
   onAddNote: (batchId: string, text: string) => Promise<void>;
   onRequestHarvest: (batch: Batch) => void;
   onRequestCancel: (batch: Batch) => void;
-}
-
-function formatDateShort(ts: number): string {
-  return new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(ts));
 }
 
 function formatDateTimeShort(ts: number): string {

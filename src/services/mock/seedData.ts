@@ -1,3 +1,5 @@
+import { DEFAULT_SYSTEM_CONFIG } from '../../config/defaultState';
+import { formatWibDateTime } from '../../utils/dateFormatting';
 import type {
   ActuatorCommands,
   ActuatorReportedState,
@@ -9,6 +11,8 @@ import type {
   SystemConfig,
   UserProfile,
 } from '../../types/monitoring';
+
+export { DEFAULT_SYSTEM_CONFIG };
 
 export interface StoredMockUser extends UserProfile {
   password: string;
@@ -29,25 +33,8 @@ export interface MockPersistedState {
   simulateCommandTimeout: boolean;
 }
 
-export const DEFAULT_SYSTEM_CONFIG: SystemConfig = {
-  moistureThreshold: 50,
-  phMin: 6.0,
-  phMax: 8.0,
-  tankEmptyDistanceCm: 120,
-  tankFullDistanceCm: 20,
-  tankCapacityLiters: 200,
-  staleTimeoutSec: 60,
-};
-
 export function formatRtcWib(timestampMs: number): string {
-  const wib = new Date(timestampMs + 7 * 60 * 60 * 1000);
-  const yyyy = wib.getUTCFullYear();
-  const mm = String(wib.getUTCMonth() + 1).padStart(2, '0');
-  const dd = String(wib.getUTCDate()).padStart(2, '0');
-  const hh = String(wib.getUTCHours()).padStart(2, '0');
-  const min = String(wib.getUTCMinutes()).padStart(2, '0');
-  const sec = String(wib.getUTCSeconds()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd} ${hh}:${min}:${sec}`;
+  return formatWibDateTime(timestampMs);
 }
 
 export function createSeedState(nowMs: number = Date.now()): MockPersistedState {

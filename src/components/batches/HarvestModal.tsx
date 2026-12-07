@@ -1,20 +1,13 @@
 import { X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Batch, HarvestBatchInput } from '../../types/monitoring';
+import { toDateInputValue } from '../../utils/dateFormatting';
 
 export interface HarvestModalProps {
   batch: Batch | null;
   author: string;
   onSubmit: (batchId: string, input: HarvestBatchInput) => Promise<void>;
   onClose: () => void;
-}
-
-function toDateInputValue(ts: number): string {
-  const d = new Date(ts);
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
 }
 
 export function HarvestModal({ batch, author, onSubmit, onClose }: HarvestModalProps) {
@@ -105,7 +98,7 @@ export function HarvestModal({ batch, author, onSubmit, onClose }: HarvestModalP
         {error && (
           <div
             role="alert"
-            className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800"
+            className="mt-4 rounded-xl border border-amber-400 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-950"
           >
             {error}
           </div>

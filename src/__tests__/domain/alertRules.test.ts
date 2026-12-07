@@ -179,4 +179,23 @@ describe('evaluateDeviceConnectivity and evaluateAlerts', () => {
     );
     expect(highPowerAlerts).toHaveLength(0);
   });
+
+  it('emits critical Emergency Stop Terkunci (RTDB) alert when commands.emergencyStop is latched while reported is still false (offline E-Stop)', () => {
+    const alerts = evaluateAlerts(
+      { ...baseDevice, ready: false },
+      baseSensor,
+      { ...baseActuators, emergencyStop: false },
+      baseConfig,
+      NOW,
+      { emergencyStop: true },
+    );
+    expect(
+      alerts.some(
+        (a) =>
+          a.id === 'emergency-stop' &&
+          a.severity === 'critical' &&
+          a.title.includes('Terkunci (RTDB)'),
+      ),
+    ).toBe(true);
+  });
 });

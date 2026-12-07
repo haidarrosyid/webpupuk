@@ -7,7 +7,13 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { DEFAULT_SYSTEM_CONFIG } from '../services/mock/seedData';
+import {
+  createDefaultActuatorCommands,
+  createDefaultActuatorState,
+  createDefaultDeviceStatus,
+  createDefaultSensorSnapshot,
+  DEFAULT_SYSTEM_CONFIG,
+} from '../config/defaultState';
 import type {
   ActuatorCommandPatch,
   ActuatorCommands,
@@ -38,43 +44,10 @@ export interface MonitoringContextValue {
   resetEmergencyStop: () => Promise<void>;
 }
 
-const INITIAL_DEVICE: DeviceStatus = {
-  ready: false,
-  errorMessage: '',
-  lastHeartbeat: 0,
-  rtcTime: '-',
-  firmwareVersion: '-',
-};
-
-const INITIAL_SENSOR: SensorSnapshot = {
-  timestamp: 0,
-  source: 'periodic',
-  solid: { nitrogen: 0, phosphorus: 0, potassium: 0, temperature: 0, moisture: 0 },
-  liquid: { ph: 7, tds: 0, distanceCm: 120 },
-  power: { voltageV: 0, currentA: 0, powerW: 0, energyKwh: 0 },
-};
-
-const INITIAL_ACTUATORS: ActuatorReportedState = {
-  shredder: false,
-  waterPump: false,
-  mixerMode: 'AUTO',
-  mixerRunning: false,
-  mixerTimerRemainingSec: 0,
-  dosingPhUp: false,
-  dosingPhDown: false,
-  emergencyStop: false,
-  updatedAt: 0,
-};
-
-const INITIAL_COMMANDS: ActuatorCommands = {
-  readSensorNonce: 0,
-  shredder: false,
-  mixerMode: 'AUTO',
-  mixerManualRun: false,
-  emergencyStop: false,
-  requestedBy: '',
-  requestedAt: 0,
-};
+const INITIAL_DEVICE: DeviceStatus = createDefaultDeviceStatus();
+const INITIAL_SENSOR: SensorSnapshot = createDefaultSensorSnapshot();
+const INITIAL_ACTUATORS: ActuatorReportedState = createDefaultActuatorState();
+const INITIAL_COMMANDS: ActuatorCommands = createDefaultActuatorCommands();
 
 const MonitoringContext = createContext<MonitoringContextValue | null>(null);
 

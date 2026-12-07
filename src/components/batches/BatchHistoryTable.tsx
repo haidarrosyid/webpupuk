@@ -1,18 +1,10 @@
 import { FileSpreadsheet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { Batch } from '../../types/monitoring';
+import { formatDateShort } from '../../utils/dateFormatting';
 
 export interface BatchHistoryTableProps {
   archivedBatches: Batch[];
-}
-
-function formatDateShort(ts: number | null): string {
-  if (!ts) return '-';
-  return new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(ts));
 }
 
 export function BatchHistoryTable({ archivedBatches }: BatchHistoryTableProps) {
@@ -48,9 +40,11 @@ export function BatchHistoryTable({ archivedBatches }: BatchHistoryTableProps) {
             </thead>
             <tbody className="divide-y divide-surface-border">
               {archivedBatches.map((batch) => {
+                const hasValidYield =
+                  batch.harvestYield != null && Number.isFinite(batch.harvestYield);
                 const ratio =
-                  batch.harvestYield !== null && batch.inputAmount > 0
-                    ? Math.round((batch.harvestYield / batch.inputAmount) * 100)
+                  hasValidYield && batch.inputAmount > 0
+                    ? Math.round(((batch.harvestYield as number) / batch.inputAmount) * 100)
                     : null;
 
                 return (
@@ -76,7 +70,7 @@ export function BatchHistoryTable({ archivedBatches }: BatchHistoryTableProps) {
                       {batch.inputAmount} {batch.inputUnit}
                     </td>
                     <td className="metric-value px-3.5 py-3 font-semibold text-[#0F1F16]">
-                      {batch.harvestYield !== null
+                      {hasValidYield
                         ? `${batch.harvestYield} ${batch.harvestUnit}${ratio !== null ? ` (${ratio}%)` : ''}`
                         : '-'}
                     </td>

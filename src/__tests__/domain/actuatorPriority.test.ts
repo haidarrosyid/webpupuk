@@ -104,6 +104,34 @@ describe('resolveActuatorCapabilities', () => {
     expect(cap.canTriggerManualRead).toBe(true);
     expect(cap.lockReason).toBeNull();
   });
+
+  it('reflects RTDB-latched Emergency Stop from commands.emergencyStop even when reported.emergencyStop is still false', () => {
+    const offlineLatched = resolveActuatorCapabilities(
+      { ...onlineDevice, ready: false },
+      freshSensor,
+      { ...idleActuators, emergencyStop: false },
+      config,
+      NOW,
+      { emergencyStop: true },
+    );
+    expect(offlineLatched.isEmergencyStopActive).toBe(true);
+    expect(offlineLatched.isEmergencyStopPendingAck).toBe(true);
+    expect(offlineLatched.canControlShredder).toBe(false);
+    expect(offlineLatched.canControlMixer).toBe(false);
+    expect(offlineLatched.canResetEmergencyStop).toBe(false);
+    expect(offlineLatched.lockReason).toContain('RTDB');
+
+    const onlinePendingAck = resolveActuatorCapabilities(
+      onlineDevice,
+      freshSensor,
+      { ...idleActuators, emergencyStop: false },
+      config,
+      NOW,
+      { emergencyStop: true },
+    );
+    expect(onlinePendingAck.isEmergencyStopActive).toBe(true);
+    expect(onlinePendingAck.canResetEmergencyStop).toBe(true);
+  });
 });
 
 describe('getMixerEffectiveReason', () => {

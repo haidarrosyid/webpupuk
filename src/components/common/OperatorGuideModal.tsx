@@ -78,7 +78,7 @@ export function OperatorGuideModal({ open, onClose }: OperatorGuideModalProps) {
 
           <section className="rounded-xl border border-hydro-200 bg-hydro-50/80 p-4">
             <h3 className="font-bold text-hydro-900">
-              3. Siklus Batch Produksi Paralel dan Export CSV Excel
+              3. Manajemen Batch Produksi Paralel dan Export CSV Excel
             </h3>
             <p className="mt-1 text-slate-700">
               Gunakan menu <strong>Batch Produksi</strong> untuk menjalankan maksimal 1 batch{' '}

@@ -117,4 +117,24 @@ describe('BatchesPage', () => {
     expect(links[0]).toHaveAttribute('href', '/history?batchId=batch_solid_000');
     repo.dispose();
   });
+
+  it('uses Konfirmasi Tindakan (not Konfirmasi Pengaman) on cancel batch modal and renders "-" (never NaN%) for cancelled batch yield', async () => {
+    const user = userEvent.setup();
+    const { repo } = await renderBatches();
+
+    const solidCard = (await screen.findByText('PDT-2026-001')).closest('article')!;
+    await user.click(within(solidCard).getByRole('button', { name: /Batalkan/i }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Konfirmasi Tindakan');
+    expect(dialog).not.toHaveTextContent('Konfirmasi Pengaman');
+
+    await user.click(within(dialog).getByRole('button', { name: /Ya, Batalkan Batch/i }));
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getByText('DIBATALKAN')).toBeInTheDocument();
+    expect(table.textContent).not.toContain('NaN');
+    expect(table.textContent).not.toContain('undefined');
+    repo.dispose();
+  });
 });

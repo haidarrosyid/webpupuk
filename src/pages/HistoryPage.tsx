@@ -10,16 +10,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { useMonitoring } from '../contexts/MonitoringContext';
 import { generateSensorLogsCsv } from '../domain/csvExport';
 import type { SensorLog } from '../types/monitoring';
+import { toDateInputValue } from '../utils/dateFormatting';
 
 const MAX_RECORDS = 2000;
-
-function toDateInput(ts: number): string {
-  const d = new Date(ts);
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
-}
 
 export function HistoryPage() {
   const { repository } = useAuth();
@@ -32,9 +25,9 @@ export function HistoryPage() {
   );
   const [selectedBatchId, setSelectedBatchId] = useState<string>(urlBatchId);
   const [startDateStr, setStartDateStr] = useState<string>(() =>
-    toDateInput(Date.now() - 10 * 86_400_000),
+    toDateInputValue(Date.now() - 10 * 86_400_000),
   );
-  const [endDateStr, setEndDateStr] = useState<string>(() => toDateInput(Date.now()));
+  const [endDateStr, setEndDateStr] = useState<string>(() => toDateInputValue(Date.now()));
   const [logs, setLogs] = useState<SensorLog[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -168,7 +161,7 @@ export function HistoryPage() {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800"
+          className="rounded-xl border border-amber-400 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950"
         >
           {error}
         </div>

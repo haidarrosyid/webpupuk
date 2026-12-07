@@ -91,7 +91,7 @@ export function BatchesPage() {
       {feedbackError && (
         <div
           role="alert"
-          className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800"
+          className="rounded-xl border border-amber-400 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950"
         >
           {feedbackError}
         </div>
@@ -142,7 +142,7 @@ export function BatchesPage() {
         title={`Batalkan Batch ${cancelTarget?.code ?? ''}?`}
         description="Batch yang dibatalkan akan dipindahkan ke Arsip Batch Produksi dan slot fermentasi dapat dipakai untuk batch baru."
         confirmLabel="Ya, Batalkan Batch"
-        variant="danger"
+        variant="warning"
         onConfirm={() => void handleConfirmCancel()}
         onCancel={() => setCancelTarget(null)}
       />

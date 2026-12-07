@@ -18,7 +18,7 @@ const SCENARIOS: Array<{
   { id: 'ideal_ph', label: 'TC-08: pH Ideal (7.0 -> Aduk 5m)', tone: 'cyan' },
   { id: 'stale_reading', label: 'Pembacaan Usang (> 60 dtk)', tone: 'amber' },
   { id: 'device_offline', label: 'TC-02: Perangkat Offline (Lock)', tone: 'red' },
-  { id: 'command_timeout', label: 'Uji Timeout Rollback 10 Detik', tone: 'red' },
+  { id: 'command_timeout', label: 'Uji Timeout Rollback 10 Detik', tone: 'amber' },
 ];
 
 const TONE_CLASSES: Record<'emerald' | 'amber' | 'cyan' | 'red', string> = {

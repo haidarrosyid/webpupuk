@@ -16,6 +16,7 @@ export function DashboardPage() {
     device,
     latestSensor,
     actuators,
+    commands,
     config,
     batches,
     nowMs,
@@ -37,13 +38,21 @@ export function DashboardPage() {
   );
 
   const alerts = useMemo(
-    () => evaluateAlerts(device, latestSensor, actuators, config, nowMs),
-    [device, latestSensor, actuators, config, nowMs],
+    () => evaluateAlerts(device, latestSensor, actuators, config, nowMs, commands),
+    [device, latestSensor, actuators, config, nowMs, commands],
   );
 
   const capabilities = useMemo(
-    () => resolveActuatorCapabilities(device, latestSensor, actuators, config, nowMs),
-    [device, latestSensor, actuators, config, nowMs],
+    () => resolveActuatorCapabilities(device, latestSensor, actuators, config, nowMs, commands),
+    [device, latestSensor, actuators, config, nowMs, commands],
+  );
+
+  const effectiveActuators = useMemo(
+    () =>
+      capabilities.isEmergencyStopActive && !actuators.emergencyStop
+        ? { ...actuators, emergencyStop: true }
+        : actuators,
+    [actuators, capabilities.isEmergencyStopActive],
   );
 
   const activeSolidBatch = useMemo(
@@ -85,7 +94,7 @@ export function DashboardPage() {
     <div className="space-y-4">
       <SystemStatusHeader
         device={device}
-        actuators={actuators}
+        actuators={effectiveActuators}
         connectivity={connectivity}
         capabilities={capabilities}
         manualReadPending={Boolean(pendingFields.manualRead)}
@@ -99,7 +108,7 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SolidFertilizerCard
           solid={latestSensor.solid}
-          actuators={actuators}
+          actuators={effectiveActuators}
           config={config}
           activeBatch={activeSolidBatch}
           nowMs={nowMs}
@@ -110,7 +119,7 @@ export function DashboardPage() {
 
         <LiquidFertilizerCard
           liquid={latestSensor.liquid}
-          actuators={actuators}
+          actuators={effectiveActuators}
           config={config}
           activeBatch={activeLiquidBatch}
           nowMs={nowMs}
@@ -118,7 +127,7 @@ export function DashboardPage() {
       </div>
 
       <SharedMixerPanel
-        actuators={actuators}
+        actuators={effectiveActuators}
         latestSensor={latestSensor}
         config={config}
         capabilities={capabilities}
@@ -134,6 +143,7 @@ export function DashboardPage() {
         title="Nyalakan Motor Pencacah?"
         description="Pastikan area hopper pencacah bebas dari tangan Operator TPST dan benda keras sebelum menyalakan motor. Perintah dikirim dengan pengaman timeout rollback 10 detik."
         confirmLabel="Ya, Nyalakan Motor Pencacah"
+        badgeLabel="Konfirmasi Pengaman"
         variant="warning"
         loading={Boolean(pendingFields.shredder)}
         onConfirm={() => void handleConfirmShredderOn()}
@@ -145,6 +155,7 @@ export function DashboardPage() {
         title="Lepas Status Emergency Stop?"
         description="Setelah Emergency Stop dilepas, Motor Pencacah dan Motor Pengaduk manual tetap berada di posisi MATI (anti-restart otomatis) sampai dinyalakan ulang secara sadar. Otomasi Pompa Air dan Dosing pH kembali berjalan normal."
         confirmLabel="Ya, Reset Emergency Stop"
+        badgeLabel="Konfirmasi Pengaman"
         variant="danger"
         loading={Boolean(pendingFields.emergencyStop)}
         onConfirm={() => void handleConfirmResetEmergencyStop()}

@@ -42,6 +42,11 @@ export function SystemStatusHeader({
               ESP32 READY
             </span>
           )}
+          {capabilities.isEmergencyStopPendingAck && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-red-400 bg-red-600 px-3 py-1 font-bold text-white">
+              E-Stop Terkunci di RTDB
+            </span>
+          )}
           <span className="metric-value text-slate-600">RTC: {device.rtcTime}</span>
           <span className="text-slate-400">·</span>
           <span className="text-slate-600">
@@ -61,15 +66,24 @@ export function SystemStatusHeader({
           <span>{manualReadPending ? 'Membaca Sensor...' : 'Baca Sensor Manual'}</span>
         </button>
 
-        {actuators.emergencyStop ? (
+        {capabilities.isEmergencyStopActive || actuators.emergencyStop ? (
           <button
             type="button"
             disabled={!capabilities.canResetEmergencyStop}
             onClick={onRequestResetEmergencyStop}
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border-2 border-red-300 bg-red-800 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-red-900"
+            title={
+              capabilities.canResetEmergencyStop
+                ? 'Lepas status Emergency Stop melalui Konfirmasi Pengaman'
+                : 'Menunggu perangkat ESP32 kembali online untuk melepas Emergency Stop'
+            }
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border-2 border-red-300 bg-red-800 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <ShieldAlert className="h-4 w-4" />
-            <span>Reset Emergency Stop</span>
+            <span>
+              {capabilities.isEmergencyStopPendingAck && connectivity.isOffline
+                ? 'E-Stop Terkunci (Offline)'
+                : 'Reset Emergency Stop'}
+            </span>
           </button>
         ) : (
           <button

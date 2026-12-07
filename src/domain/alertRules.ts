@@ -1,4 +1,5 @@
 import type {
+  ActuatorCommands,
   ActuatorReportedState,
   AlertItem,
   DeviceStatus,
@@ -51,17 +52,28 @@ export function evaluateAlerts(
   actuators: ActuatorReportedState,
   config: SystemConfig,
   nowMs: number,
+  commands?: Pick<ActuatorCommands, 'emergencyStop'>,
 ): AlertItem[] {
   const alerts: AlertItem[] = [];
   const connectivity = evaluateDeviceConnectivity(device, latestSensor, config, nowMs);
+  const isReportedEstop = actuators.emergencyStop;
+  const isCommandedEstop = Boolean(commands?.emergencyStop);
 
-  if (actuators.emergencyStop) {
+  if (isReportedEstop) {
     alerts.push({
       id: 'emergency-stop',
       severity: 'critical',
       title: 'Emergency Stop Aktif',
       message:
         'Seluruh aktuator dihentikan dan kontrol manual dikunci. Lakukan Reset Emergency Stop melalui Konfirmasi Pengaman setelah kondisi lapangan aman.',
+    });
+  } else if (isCommandedEstop) {
+    alerts.push({
+      id: 'emergency-stop',
+      severity: 'critical',
+      title: 'Emergency Stop Terkunci (RTDB)',
+      message:
+        'Perintah Emergency Stop sudah terkunci di Firebase RTDB dan menunggu konfirmasi perangkat ESP32 saat kembali online. Seluruh kontrol manual dikunci.',
     });
   }
 

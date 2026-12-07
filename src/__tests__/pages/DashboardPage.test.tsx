@@ -178,4 +178,35 @@ describe('DashboardPage', () => {
     expect(await screen.findByText(/rollback|tidak merespons/i)).toBeInTheDocument();
     repo.dispose();
   });
+
+  it('MASTER.md §4 & §5: renders moisture target tick + 15%/95% tank marks, and ConfirmModal traps Tab focus & restores opener focus on Escape', async () => {
+    const user = userEvent.setup();
+    const { repo } = await renderDashboard();
+
+    expect(await screen.findByTestId('moisture-target-tick')).toBeInTheDocument();
+    expect(screen.getByTestId('tank-mark-15')).toBeInTheDocument();
+    expect(screen.getByTestId('tank-mark-95')).toBeInTheDocument();
+
+    const shredderBtn = screen.getByRole('button', { name: /Nyalakan Pencacah/i });
+    await user.click(shredderBtn);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Konfirmasi Pengaman');
+
+    const cancelBtn = screen.getByRole('button', { name: /^Batal$/i });
+    const confirmBtn = screen.getByRole('button', { name: /Ya, Nyalakan Motor Pencacah/i });
+    expect(cancelBtn).toHaveFocus();
+
+    // Tab wraps between cancel and confirm inside dialog
+    await user.tab();
+    expect(confirmBtn).toHaveFocus();
+    await user.tab();
+    expect(cancelBtn).toHaveFocus();
+
+    // Escape closes dialog and restores focus back to opener button
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(shredderBtn).toHaveFocus();
+    repo.dispose();
+  });
 });
