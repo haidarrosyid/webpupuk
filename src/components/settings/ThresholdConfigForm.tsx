@@ -144,7 +144,7 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div>
+          <div className="flex flex-col justify-between">
             <label htmlFor="cfg-tank-empty" className="block text-xs font-bold text-[#0F1F16]">
               Jarak Tangki Kosong (cm)
             </label>
@@ -157,7 +157,7 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
               className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-border bg-surface-canvas/60 px-3 text-sm focus:bg-white"
             />
           </div>
-          <div>
+          <div className="flex flex-col justify-between">
             <label htmlFor="cfg-tank-full" className="block text-xs font-bold text-[#0F1F16]">
               Jarak Tangki Penuh / Blind Zone (cm)
             </label>
@@ -170,7 +170,7 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
               className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-border bg-surface-canvas/60 px-3 text-sm focus:bg-white"
             />
           </div>
-          <div>
+          <div className="flex flex-col justify-between">
             <label htmlFor="cfg-tank-cap" className="block text-xs font-bold text-[#0F1F16]">
               Kapasitas Tangki (Liter)
             </label>

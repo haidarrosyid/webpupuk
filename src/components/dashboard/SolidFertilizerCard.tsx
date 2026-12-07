@@ -36,11 +36,7 @@ export function SolidFertilizerCard({
   // Semi-circle SVG arc geometry (center 60,60, radius 44, circumference half = PI * 44 ~= 138.23)
   const arcHalfLen = Math.PI * 44;
   const arcFillLen = (clampedMoisture / 100) * arcHalfLen;
-  const targetAngle = Math.PI * (1 - clampedTarget / 100);
-  const tickX1 = 60 + 35 * Math.cos(targetAngle);
-  const tickY1 = 60 - 35 * Math.sin(targetAngle);
-  const tickX2 = 60 + 53 * Math.cos(targetAngle);
-  const tickY2 = 60 - 53 * Math.sin(targetAngle);
+  const targetRotateDeg = (clampedTarget - 50) * 1.8;
 
   const npkItems = [
     { label: 'Nitrogen (N)', value: solid.nitrogen, target: 150, max: 220, color: 'bg-brand-700' },
@@ -95,18 +91,18 @@ export function SolidFertilizerCard({
                 strokeLinecap="round"
                 strokeDasharray={`${arcFillLen} ${arcHalfLen}`}
               />
-              <line
+              <rect
                 data-testid="moisture-target-tick"
-                x1={tickX1}
-                y1={tickY1}
-                x2={tickX2}
-                y2={tickY2}
-                stroke="#0F1F16"
-                strokeWidth="2.5"
-                strokeLinecap="round"
+                x="58.5"
+                y="7"
+                width="3"
+                height="18"
+                rx="1.5"
+                fill="#0F1F16"
+                transform={`rotate(${targetRotateDeg} 60 60)`}
               >
                 <title>{`Target Ambang Batas ${config.moistureThreshold}%`}</title>
-              </line>
+              </rect>
             </svg>
             <div className="metric-value -mt-8 text-2xl font-extrabold text-[#0F1F16]">
               {solid.moisture.toFixed(1)}%

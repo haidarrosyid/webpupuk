@@ -198,6 +198,7 @@ export function SensorCharts({ logs, config }: SensorChartsProps) {
                   name="Kelembapan (%)"
                   stroke="#15803D"
                   strokeWidth={2.5}
+                  isAnimationActive={false}
                   dot={(props) =>
                     renderAnomalyDot(
                       props as CustomDotProps,
@@ -213,6 +214,7 @@ export function SensorCharts({ logs, config }: SensorChartsProps) {
                   name="Suhu (°C)"
                   stroke="#0891B2"
                   strokeWidth={2}
+                  isAnimationActive={false}
                   dot={false}
                 />
               </LineChart>
@@ -220,7 +222,7 @@ export function SensorCharts({ logs, config }: SensorChartsProps) {
               <LineChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2EAE4" />
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} minTickGap={24} />
-                <YAxis tick={{ fontSize: 11 }} unit=" mg" />
+                <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend />
                 <Line
@@ -229,7 +231,8 @@ export function SensorCharts({ logs, config }: SensorChartsProps) {
                   name="Nitrogen N (mg/kg)"
                   stroke="#15803D"
                   strokeWidth={2.5}
-                  dot={{ r: 2 }}
+                  isAnimationActive={false}
+                  dot={{ r: 2.5 }}
                 />
                 <Line
                   type="monotone"
@@ -237,7 +240,8 @@ export function SensorCharts({ logs, config }: SensorChartsProps) {
                   name="Fosfor P (mg/kg)"
                   stroke="#0891B2"
                   strokeWidth={2.5}
-                  dot={{ r: 2 }}
+                  isAnimationActive={false}
+                  dot={{ r: 2.5 }}
                 />
                 <Line
                   type="monotone"
@@ -245,7 +249,8 @@ export function SensorCharts({ logs, config }: SensorChartsProps) {
                   name="Kalium K (mg/kg)"
                   stroke="#A16207"
                   strokeWidth={2.5}
-                  dot={{ r: 2 }}
+                  isAnimationActive={false}
+                  dot={{ r: 2.5 }}
                 />
               </LineChart>
             ) : tab === 'liquid' ? (
@@ -272,6 +277,7 @@ export function SensorCharts({ logs, config }: SensorChartsProps) {
                   name="pH Larutan"
                   stroke="#0891B2"
                   strokeWidth={2.5}
+                  isAnimationActive={false}
                   dot={(props) => {
                     const p = props.payload as ChartPoint | undefined;
                     const isOut = p !== undefined && (p.ph < config.phMin || p.ph > config.phMax);
@@ -285,6 +291,7 @@ export function SensorCharts({ logs, config }: SensorChartsProps) {
                   name="TDS (ppm)"
                   stroke="#15803D"
                   strokeWidth={2}
+                  isAnimationActive={false}
                   dot={false}
                 />
               </LineChart>
@@ -316,6 +323,7 @@ export function SensorCharts({ logs, config }: SensorChartsProps) {
                   fill="#A5F3FC"
                   fillOpacity={0.45}
                   strokeWidth={2.5}
+                  isAnimationActive={false}
                   dot={(props) => {
                     const p = props.payload as ChartPoint | undefined;
                     const isOut = p !== undefined && (p.tankPercent < 15 || p.tankPercent > 95);
@@ -338,6 +346,7 @@ export function SensorCharts({ logs, config }: SensorChartsProps) {
                   fill="#FDE68A"
                   fillOpacity={0.45}
                   strokeWidth={2.5}
+                  isAnimationActive={false}
                 />
               </AreaChart>
             )}
