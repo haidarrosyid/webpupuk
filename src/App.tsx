@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { MonitoringProvider } from './contexts/MonitoringContext';
+import { BatchesPage } from './pages/BatchesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 
@@ -56,7 +57,7 @@ export function AppRoutes() {
         path="/batches"
         element={
           <RequireAuth>
-            <PlaceholderPage title="Manajemen Batch Produksi Paralel" />
+            <BatchesPage />
           </RequireAuth>
         }
       />
