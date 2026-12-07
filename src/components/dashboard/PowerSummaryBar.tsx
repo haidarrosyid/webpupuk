@@ -17,7 +17,7 @@ export function PowerSummaryBar({ power }: PowerSummaryBarProps) {
     <section className="pro-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Zap className="h-4 w-4 text-amber-600" />
+          <Zap className="h-4 w-4 text-amber-700" aria-hidden="true" />
           <h2 className="text-sm font-extrabold text-[#0F1F16]">
             Monitoring Daya Listrik (PZEM-004T)
           </h2>

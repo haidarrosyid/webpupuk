@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
 import type { Batch, BatchType, CreateBatchInput } from '../../types/monitoring';
 import { toDateInputValue } from '../../utils/dateFormatting';
 
@@ -40,6 +41,8 @@ export function CreateBatchModal({
   const [submitting, setSubmitting] = useState(false);
 
   const prevOpenRef = useRef(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const codeInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const justOpened = open && !prevOpenRef.current;
@@ -54,14 +57,13 @@ export function CreateBatchModal({
     setError(null);
   }, [open, type, existingBatches, defaultDurationDays]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submitting) onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, submitting, onClose]);
+  useDialogFocusTrap({
+    open,
+    dialogRef,
+    initialFocusRef: codeInputRef,
+    disableEscape: submitting,
+    onClose,
+  });
 
   if (!open) return null;
 
@@ -117,7 +119,11 @@ export function CreateBatchModal({
       aria-modal="true"
       aria-labelledby="create-batch-title"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-surface-border bg-white p-6 shadow-2xl">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-surface-border bg-white p-6 shadow-2xl"
+      >
         <div className="flex items-center justify-between gap-3">
           <h2 id="create-batch-title" className="text-lg font-extrabold text-[#0F1F16]">
             Mulai Batch Produksi {isSolid ? 'Pupuk Padat' : 'Pupuk Cair'}
@@ -126,9 +132,9 @@ export function CreateBatchModal({
             type="button"
             aria-label="Tutup modal"
             onClick={onClose}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-surface-input text-slate-700 hover:bg-slate-50 active:bg-slate-100"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -148,12 +154,13 @@ export function CreateBatchModal({
                 Kode Batch
               </label>
               <input
+                ref={codeInputRef}
                 id="batch-code"
                 type="text"
                 required
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-border px-3 text-sm"
+                className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
               />
             </div>
             <div>
@@ -169,7 +176,7 @@ export function CreateBatchModal({
                 value={inputAmount}
                 onChange={(e) => setInputAmount(e.target.value)}
                 placeholder={isSolid ? 'Contoh: 85' : 'Contoh: 160'}
-                className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-border px-3 text-sm"
+                className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
               />
             </div>
           </div>
@@ -185,7 +192,7 @@ export function CreateBatchModal({
                 required
                 value={startDateStr}
                 onChange={(e) => setStartDateStr(e.target.value)}
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-surface-border px-3 text-sm"
+                className="mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
               />
             </div>
             <div>
@@ -198,7 +205,7 @@ export function CreateBatchModal({
                 required
                 value={targetDateStr}
                 onChange={(e) => setTargetDateStr(e.target.value)}
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-surface-border px-3 text-sm"
+                className="mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
               />
             </div>
           </div>
@@ -218,7 +225,7 @@ export function CreateBatchModal({
                   ? 'Contoh: Sampah organik pasar + serbuk gergaji + EM4'
                   : 'Contoh: Lindi organik + molase + bioaktivator EM4'
               }
-              className="mt-1 w-full rounded-xl border border-surface-border p-3 text-sm"
+              className="mt-1 w-full rounded-xl border border-surface-input bg-white p-3 text-sm"
             />
           </div>
 
@@ -226,15 +233,17 @@ export function CreateBatchModal({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="min-h-[44px] rounded-xl border border-surface-input bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 active:bg-slate-100"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className={`min-h-[44px] rounded-xl px-5 text-sm font-bold text-white ${
-                isSolid ? 'bg-brand-700 hover:bg-brand-800' : 'bg-hydro-600 hover:bg-hydro-700'
+              className={`min-h-[44px] rounded-xl px-5 text-sm font-bold text-white transition-colors ${
+                isSolid
+                  ? 'bg-brand-700 hover:bg-brand-800 active:bg-shell-bg'
+                  : 'bg-hydro-700 hover:bg-hydro-900 active:bg-hydro-900'
               }`}
             >
               {submitting ? 'Menyimpan...' : 'Mulai Batch Baru'}

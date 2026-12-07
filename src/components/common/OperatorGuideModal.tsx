@@ -1,5 +1,6 @@
 import { BookOpen, X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useRef } from 'react';
+import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
 
 export interface OperatorGuideModalProps {
   open: boolean;
@@ -7,14 +8,15 @@ export interface OperatorGuideModalProps {
 }
 
 export function OperatorGuideModal({ open, onClose }: OperatorGuideModalProps) {
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useDialogFocusTrap({
+    open,
+    dialogRef,
+    initialFocusRef: closeBtnRef,
+    onClose,
+  });
 
   if (!open) return null;
 
@@ -25,11 +27,15 @@ export function OperatorGuideModal({ open, onClose }: OperatorGuideModalProps) {
       aria-modal="true"
       aria-labelledby="operator-guide-title"
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-brand-700/30 bg-white p-6 shadow-2xl">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-brand-700/30 bg-white p-6 shadow-2xl"
+      >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-              <BookOpen className="h-5 w-5" />
+              <BookOpen className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
               <h2 id="operator-guide-title" className="text-lg font-bold text-[#0F1F16]">
@@ -42,12 +48,13 @@ export function OperatorGuideModal({ open, onClose }: OperatorGuideModalProps) {
             </div>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Tutup panduan"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-surface-input text-slate-700 hover:bg-slate-50 active:bg-slate-100"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 

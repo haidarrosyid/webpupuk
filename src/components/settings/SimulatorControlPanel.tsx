@@ -45,7 +45,7 @@ export function SimulatorControlPanel({ onTriggerScenario }: SimulatorControlPan
   return (
     <section className="pro-card border-2 border-amber-400/70 p-5">
       <div className="flex items-center gap-2">
-        <FlaskConical className="h-5 w-5 text-amber-700" />
+        <FlaskConical className="h-5 w-5 text-amber-700" aria-hidden="true" />
         <h2 className="text-base font-extrabold text-amber-950">
           2. Panel Skenario Simulator Flowchart (Mode Simulasi)
         </h2>

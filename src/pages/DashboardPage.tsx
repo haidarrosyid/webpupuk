@@ -19,6 +19,7 @@ export function DashboardPage() {
     commands,
     config,
     batches,
+    telemetryLoading,
     nowMs,
     pendingFields,
     lastError,
@@ -103,7 +104,19 @@ export function DashboardPage() {
         onRequestResetEmergencyStop={() => setResetEstopConfirmOpen(true)}
       />
 
-      <AlertBannerList alerts={alerts} lastError={lastError} onClearError={clearError} />
+      {telemetryLoading && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-xl border border-hydro-200 bg-hydro-50 px-4 py-3 text-sm font-semibold text-hydro-900"
+        >
+          Memuat data telemetri awal dari perangkat ESP32 dan Firebase RTDB...
+        </div>
+      )}
+
+      {!telemetryLoading && (
+        <AlertBannerList alerts={alerts} lastError={lastError} onClearError={clearError} />
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SolidFertilizerCard

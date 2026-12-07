@@ -34,6 +34,7 @@ export interface MonitoringContextValue {
   config: SystemConfig;
   batches: Batch[];
   users: UserProfile[];
+  telemetryLoading: boolean;
   nowMs: number;
   pendingFields: Record<string, boolean>;
   lastError: string | null;
@@ -61,6 +62,7 @@ export function MonitoringProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<SystemConfig>(DEFAULT_SYSTEM_CONFIG);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [telemetryLoading, setTelemetryLoading] = useState<boolean>(false);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [pendingFields, setPendingFields] = useState<Record<string, boolean>>({});
   const [lastError, setLastError] = useState<string | null>(null);
@@ -74,14 +76,32 @@ export function MonitoringProvider({ children }: { children: ReactNode }) {
       setConfig(DEFAULT_SYSTEM_CONFIG);
       setBatches([]);
       setUsers([]);
+      setTelemetryLoading(false);
       setPendingFields({});
       setLastError(null);
       return;
     }
 
+    setTelemetryLoading(true);
+    let deviceLoaded = false;
+    let sensorLoaded = false;
+    const markReady = () => {
+      if (deviceLoaded && sensorLoaded) {
+        setTelemetryLoading(false);
+      }
+    };
+
     const unsubs = [
-      repository.subscribeDeviceStatus(setDevice),
-      repository.subscribeLatestSensor(setLatestSensor),
+      repository.subscribeDeviceStatus((next) => {
+        setDevice(next);
+        deviceLoaded = true;
+        markReady();
+      }),
+      repository.subscribeLatestSensor((next) => {
+        setLatestSensor(next);
+        sensorLoaded = true;
+        markReady();
+      }),
       repository.subscribeActuators(setActuators),
       repository.subscribeCommands(setCommands),
       repository.subscribeConfig(setConfig),
@@ -187,6 +207,7 @@ export function MonitoringProvider({ children }: { children: ReactNode }) {
       config,
       batches,
       users,
+      telemetryLoading,
       nowMs,
       pendingFields,
       lastError,
@@ -204,6 +225,7 @@ export function MonitoringProvider({ children }: { children: ReactNode }) {
       config,
       batches,
       users,
+      telemetryLoading,
       nowMs,
       pendingFields,
       lastError,

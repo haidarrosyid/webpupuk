@@ -74,7 +74,7 @@ describe('BatchesPage', () => {
     expect(within(solidCard).getByText(/85 kg/i)).toBeInTheDocument();
     expect(within(solidCard).queryByLabelText(/Jumlah Bahan Masuk/i)).not.toBeInTheDocument();
 
-    const noteInput = within(solidCard).getByPlaceholderText(/Tulis catatan/i);
+    const noteInput = within(solidCard).getByLabelText(/Tambah Catatan Batch Pupuk Padat/i);
     await user.type(noteInput, 'Aroma semakin matang, suhu 36.4 C');
     await user.click(within(solidCard).getByRole('button', { name: /\+ Tambah/i }));
 
@@ -88,13 +88,26 @@ describe('BatchesPage', () => {
     const { repo } = await renderBatches();
 
     const solidCard = (await screen.findByText('PDT-2026-001')).closest('article')!;
-    await user.click(within(solidCard).getByRole('button', { name: /Selesaikan & Catat Hasil Panen/i }));
+    const harvestOpener = within(solidCard).getByRole('button', {
+      name: /Selesaikan & Catat Hasil Panen/i,
+    });
+    await user.click(harvestOpener);
 
     const dialog = await screen.findByRole('dialog');
     const yieldInput = within(dialog).getByLabelText(/Jumlah Hasil Panen/i);
-    await user.clear(yieldInput);
-    await user.type(yieldInput, '58');
-    await user.click(within(dialog).getByRole('button', { name: /Simpan Hasil Panen/i }));
+    expect(yieldInput).toHaveFocus();
+
+    // Escape closes HarvestModal and restores focus to opener
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(harvestOpener).toHaveFocus();
+
+    await user.click(harvestOpener);
+    const dialog2 = await screen.findByRole('dialog');
+    const yieldInput2 = within(dialog2).getByLabelText(/Jumlah Hasil Panen/i);
+    await user.clear(yieldInput2);
+    await user.type(yieldInput2, '58');
+    await user.click(within(dialog2).getByRole('button', { name: /Simpan Hasil Panen/i }));
 
     expect(await screen.findByRole('button', { name: /Mulai Batch Pupuk Padat/i })).toBeInTheDocument();
 

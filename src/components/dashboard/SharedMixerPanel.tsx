@@ -41,7 +41,7 @@ export function SharedMixerPanel({
   if (actuators.emergencyStop) {
     return (
       <section className="flex items-center justify-center gap-2.5 rounded-2xl border-2 border-red-400 bg-red-50 px-5 py-6 text-center text-sm font-bold text-red-900">
-        <ShieldOff className="h-5 w-5 shrink-0 text-red-600" />
+        <ShieldOff className="h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
         <span>
           Motor Pengaduk DIHENTIKAN (Emergency Stop) · Seluruh 5 Aktuator Mati · Klik &quot;Reset
           Emergency Stop&quot; di atas untuk melepas
@@ -100,6 +100,7 @@ export function SharedMixerPanel({
               }`}
             >
               <span
+                aria-hidden="true"
                 className={`h-2 w-2 rounded-full ${
                   actuators.mixerRunning ? 'bg-brand-600' : 'bg-slate-500'
                 }`}
@@ -113,31 +114,33 @@ export function SharedMixerPanel({
       {/* Controls */}
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
         <div
-          className="inline-flex rounded-xl border border-surface-border bg-surface-canvas p-1"
+          className="inline-flex rounded-xl border border-surface-input bg-surface-canvas p-1"
           role="group"
           aria-label="Mode Motor Pengaduk"
         >
           <button
             type="button"
+            aria-pressed={actuators.mixerMode === 'AUTO'}
             disabled={!capabilities.canControlMixer || mixerPending}
             onClick={() => onChangeMode('AUTO')}
             className={`min-h-[44px] rounded-lg px-4 py-1.5 text-xs font-bold transition-colors ${
               actuators.mixerMode === 'AUTO'
                 ? 'bg-brand-700 text-white shadow-sm'
-                : 'text-slate-700 hover:bg-white'
-            } disabled:opacity-50`}
+                : 'text-slate-700 hover:bg-white active:bg-slate-100'
+            } disabled:bg-slate-100 disabled:text-slate-600`}
           >
             Otomatis
           </button>
           <button
             type="button"
+            aria-pressed={actuators.mixerMode === 'MANUAL'}
             disabled={!capabilities.canControlMixer || mixerPending}
             onClick={() => onChangeMode('MANUAL')}
             className={`min-h-[44px] rounded-lg px-4 py-1.5 text-xs font-bold transition-colors ${
               actuators.mixerMode === 'MANUAL'
                 ? 'bg-amber-700 text-white shadow-sm'
-                : 'text-slate-700 hover:bg-white'
-            } disabled:opacity-50`}
+                : 'text-slate-700 hover:bg-white active:bg-slate-100'
+            } disabled:bg-slate-100 disabled:text-slate-600`}
           >
             Manual
           </button>
@@ -149,13 +152,13 @@ export function SharedMixerPanel({
           onClick={() => onToggleManualRun(!actuators.mixerRunning)}
           className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
             actuators.mixerMode !== 'MANUAL'
-              ? 'border border-slate-200 bg-slate-100 text-slate-500'
+              ? 'border border-slate-300 bg-slate-100 text-slate-600'
               : actuators.mixerRunning
-                ? 'bg-slate-800 text-white hover:bg-slate-900'
-                : 'bg-brand-700 text-white hover:bg-brand-800'
-          } disabled:opacity-60`}
+                ? 'bg-slate-800 text-white hover:bg-slate-900 active:bg-black'
+                : 'bg-brand-700 text-white hover:bg-brand-800 active:bg-shell-bg'
+          } disabled:bg-slate-100 disabled:text-slate-600`}
         >
-          <Power className="h-3.5 w-3.5" />
+          <Power className="h-3.5 w-3.5" aria-hidden="true" />
           <span>
             {mixerPending
               ? 'Menunggu konfirmasi alat...'

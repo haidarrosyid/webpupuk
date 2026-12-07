@@ -19,6 +19,7 @@ export default {
           card: '#FFFFFF',
           muted: '#EBF2ED',
           border: '#D5E3DA',
+          input: '#738C7E',
         },
         brand: {
           800: '#14532D',

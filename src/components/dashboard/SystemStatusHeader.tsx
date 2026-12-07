@@ -30,15 +30,15 @@ export function SystemStatusHeader({
         <h1 className="text-xl font-extrabold tracking-tight text-[#0F1F16] sm:text-2xl">
           Dashboard Operasional TPST
         </h1>
-        <div className="mt-2 flex flex-wrap items-center gap-2.5 text-xs">
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
           {connectivity.isOffline ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-3 py-1 font-bold text-red-800">
-              <span className="h-2 w-2 rounded-full bg-red-600" />
+              <span className="h-2 w-2 rounded-full bg-red-600" aria-hidden="true" />
               Perangkat Offline
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-500/40 bg-brand-50 px-3 py-1 font-bold text-brand-800">
-              <span className="h-2 w-2 rounded-full bg-brand-500" />
+              <span className="h-2 w-2 rounded-full bg-brand-500" aria-hidden="true" />
               ESP32 READY
             </span>
           )}
@@ -47,18 +47,16 @@ export function SystemStatusHeader({
               E-Stop Terkunci di RTDB
             </span>
           )}
-          <span className="metric-value text-slate-600">RTC: {device.rtcTime}</span>
-          <span className="text-slate-400">·</span>
-          <span className="text-slate-600">
+          <span className="metric-value rounded-md bg-surface-canvas px-2 py-0.5 text-slate-700">
+            RTC: {device.rtcTime}
+          </span>
+          <span className="rounded-md bg-surface-canvas px-2 py-0.5 text-slate-700">
             Pembacaan terakhir {connectivity.readingAgeSec} dtk lalu
           </span>
           {device.firmwareVersion && device.firmwareVersion !== '-' && (
-            <>
-              <span className="text-slate-400">·</span>
-              <span className="metric-value rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                FW v{device.firmwareVersion.replace(/^v/i, '')}
-              </span>
-            </>
+            <span className="metric-value rounded-md border border-surface-border bg-surface-canvas px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+              FW v{device.firmwareVersion.replace(/^v/i, '')}
+            </span>
           )}
         </div>
       </div>
@@ -68,9 +66,12 @@ export function SystemStatusHeader({
           type="button"
           disabled={!capabilities.canTriggerManualRead || manualReadPending}
           onClick={onManualRead}
-          className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border-2 border-brand-700 bg-white px-4 py-2.5 text-sm font-bold text-brand-800 transition-colors hover:bg-brand-50 disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-400"
+          className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border-2 border-brand-700 bg-white px-4 py-2.5 text-sm font-bold text-brand-800 transition-colors hover:bg-brand-50 active:bg-brand-100 disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600"
         >
-          <RefreshCw className={`h-4 w-4 ${manualReadPending ? 'animate-spin' : ''}`} />
+          <RefreshCw
+            className={`h-4 w-4 ${manualReadPending ? 'animate-spin' : ''}`}
+            aria-hidden="true"
+          />
           <span>{manualReadPending ? 'Membaca Sensor...' : 'Baca Sensor Manual'}</span>
         </button>
 
@@ -84,9 +85,9 @@ export function SystemStatusHeader({
                 ? 'Lepas status Emergency Stop melalui Konfirmasi Pengaman'
                 : 'Menunggu perangkat ESP32 kembali online untuk melepas Emergency Stop'
             }
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border-2 border-red-300 bg-red-800 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border-2 border-red-300 bg-red-800 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-red-900 active:bg-red-950 disabled:cursor-not-allowed disabled:bg-red-900/75"
           >
-            <ShieldAlert className="h-4 w-4" />
+            <ShieldAlert className="h-4 w-4" aria-hidden="true" />
             <span>
               {capabilities.isEmergencyStopPendingAck && connectivity.isOffline
                 ? 'E-Stop Terkunci (Offline)'
@@ -98,9 +99,9 @@ export function SystemStatusHeader({
             type="button"
             disabled={!capabilities.canTriggerEmergencyStop}
             onClick={onEmergencyStop}
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-red-700"
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-red-700 active:bg-red-800"
           >
-            <OctagonAlert className="h-4 w-4" />
+            <OctagonAlert className="h-4 w-4" aria-hidden="true" />
             <span>Emergency Stop</span>
           </button>
         )}

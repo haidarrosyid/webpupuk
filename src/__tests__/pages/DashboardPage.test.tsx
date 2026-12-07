@@ -187,6 +187,9 @@ describe('DashboardPage', () => {
     expect(await screen.findByTestId('moisture-target-tick')).toBeInTheDocument();
     expect(screen.getByTestId('tank-mark-15')).toBeInTheDocument();
     expect(screen.getByTestId('tank-mark-95')).toBeInTheDocument();
+    expect(screen.getByTestId('tank-liquid-fill')).toHaveStyle({ height: '75%' });
+    expect(screen.getByRole('button', { name: /^Otomatis$/i })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^Manual$/i })).toHaveAttribute('aria-pressed', 'false');
 
     const shredderBtn = screen.getByRole('button', { name: /Nyalakan Pencacah/i });
     await user.click(shredderBtn);

@@ -91,7 +91,7 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
           role="status"
           className="mt-3 flex items-center gap-2 rounded-xl border border-brand-500/40 bg-brand-50 px-3.5 py-2.5 text-xs font-semibold text-brand-800"
         >
-          <CheckCircle2 className="h-4 w-4" />
+          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
           <span>{savedMsg}</span>
         </div>
       )}
@@ -110,7 +110,7 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
             step="0.5"
             value={moistureThreshold}
             onChange={(e) => setMoistureThreshold(e.target.value)}
-            className="metric-value mt-1.5 min-h-[44px] w-full rounded-xl border border-surface-border bg-surface-canvas/60 px-3 text-sm focus:bg-white"
+            className="metric-value mt-1.5 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
           />
         </div>
 
@@ -125,7 +125,7 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
               step="0.1"
               value={phMin}
               onChange={(e) => setPhMin(e.target.value)}
-              className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-border bg-surface-canvas/60 px-3 text-sm focus:bg-white"
+              className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
             />
           </div>
           <div>
@@ -138,7 +138,7 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
               step="0.1"
               value={phMax}
               onChange={(e) => setPhMax(e.target.value)}
-              className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-border bg-surface-canvas/60 px-3 text-sm focus:bg-white"
+              className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
             />
           </div>
         </div>
@@ -154,7 +154,7 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
               step="1"
               value={tankEmptyDistanceCm}
               onChange={(e) => setTankEmptyDistanceCm(e.target.value)}
-              className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-border bg-surface-canvas/60 px-3 text-sm focus:bg-white"
+              className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
             />
           </div>
           <div className="flex flex-col justify-between">
@@ -167,7 +167,7 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
               step="1"
               value={tankFullDistanceCm}
               onChange={(e) => setTankFullDistanceCm(e.target.value)}
-              className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-border bg-surface-canvas/60 px-3 text-sm focus:bg-white"
+              className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
             />
           </div>
           <div className="flex flex-col justify-between">
@@ -180,7 +180,7 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
               step="1"
               value={tankCapacityLiters}
               onChange={(e) => setTankCapacityLiters(e.target.value)}
-              className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-border bg-surface-canvas/60 px-3 text-sm focus:bg-white"
+              className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
             />
           </div>
         </div>
@@ -196,7 +196,7 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
             min="10"
             value={staleTimeoutSec}
             onChange={(e) => setStaleTimeoutSec(e.target.value)}
-            className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-border bg-surface-canvas/60 px-3 text-sm focus:bg-white"
+            className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
           />
         </div>
 
@@ -204,12 +204,12 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-brand-800 disabled:opacity-60"
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition-colors hover:bg-brand-800 active:bg-shell-bg disabled:bg-slate-300 disabled:text-slate-600"
           >
-            <Save className="h-4 w-4" />
+            <Save className="h-4 w-4" aria-hidden="true" />
             <span>{saving ? 'Menyimpan...' : 'Simpan Konfigurasi Ambang'}</span>
           </button>
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-slate-600">
             Validasi otomatis: Kosong &gt; Penuh, pH Min &lt; Max
           </span>
         </div>

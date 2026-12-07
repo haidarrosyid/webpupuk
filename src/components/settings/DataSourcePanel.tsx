@@ -49,7 +49,7 @@ export function DataSourcePanel({ sectionNumber = 3 }: DataSourcePanelProps) {
   return (
     <section className="pro-card p-5">
       <div className="flex items-center gap-2">
-        <Database className="h-4 w-4 text-brand-700" />
+        <Database className="h-4 w-4 text-brand-700" aria-hidden="true" />
         <h2 className="text-base font-extrabold text-[#0F1F16]">
           {sectionNumber}. Sumber Data Adapter (Mock &lt;-&gt; Firebase Live)
         </h2>
@@ -70,7 +70,7 @@ export function DataSourcePanel({ sectionNumber = 3 }: DataSourcePanelProps) {
         </div>
         {isProductionLocked ? (
           <p className="mt-1 flex items-center gap-1.5 font-medium">
-            <Lock className="h-3.5 w-3.5 shrink-0" />
+            <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
               Build produksi terkunci ke Firebase Live (VITE_DATA_SOURCE=firebase). Saklar Mode
               Simulasi dan tombol reset dinonaktifkan.
@@ -123,7 +123,7 @@ export function DataSourcePanel({ sectionNumber = 3 }: DataSourcePanelProps) {
               className={`min-h-[44px] rounded-xl px-4 text-xs font-extrabold transition-colors ${
                 dataSourceMode === 'mock'
                   ? 'bg-brand-700 text-white'
-                  : 'border border-surface-border bg-white text-slate-700 hover:bg-surface-canvas'
+                  : 'border border-surface-input bg-white text-slate-700 hover:bg-surface-canvas active:bg-slate-100'
               }`}
             >
               {dataSourceMode === 'mock' ? 'Mode Simulasi (Aktif)' : 'Pindah ke Mode Simulasi'}
@@ -136,7 +136,7 @@ export function DataSourcePanel({ sectionNumber = 3 }: DataSourcePanelProps) {
               className={`min-h-[44px] rounded-xl px-4 text-xs font-extrabold transition-colors ${
                 dataSourceMode === 'firebase'
                   ? 'bg-brand-700 text-white'
-                  : 'border border-surface-border bg-slate-100 text-slate-700 hover:bg-brand-50 disabled:opacity-50'
+                  : 'border border-surface-input bg-white text-slate-700 hover:bg-brand-50 active:bg-brand-100 disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600'
               }`}
             >
               {dataSourceMode === 'firebase'
@@ -151,9 +151,9 @@ export function DataSourcePanel({ sectionNumber = 3 }: DataSourcePanelProps) {
             <button
               type="button"
               onClick={() => setResetOpen(true)}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border-2 border-amber-500 bg-white px-4 text-xs font-extrabold text-amber-900 transition-colors hover:bg-amber-50"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border-2 border-amber-600 bg-white px-4 text-xs font-extrabold text-amber-900 transition-colors hover:bg-amber-50 active:bg-amber-100"
             >
-              <RotateCcw className="h-4 w-4" />
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
               <span>Reset Data Simulasi ke Awal</span>
             </button>
           )}

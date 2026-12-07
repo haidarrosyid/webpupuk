@@ -79,7 +79,7 @@ export function BatchesPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-500/40 bg-brand-50 px-3.5 py-1.5 text-brand-800">
-            <span className="h-2 w-2 rounded-full bg-brand-500" />
+            <span className="h-2 w-2 rounded-full bg-brand-500" aria-hidden="true" />
             {activeCount} Batch Aktif
           </span>
           <span className="rounded-full border border-surface-border bg-surface-canvas px-3.5 py-1.5 text-slate-700">

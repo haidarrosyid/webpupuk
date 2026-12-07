@@ -39,12 +39,15 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-surface-canvas lg:flex-row">
+    <main className="flex min-h-screen flex-col bg-surface-canvas lg:flex-row">
       {/* Left Brand Hero (Deep Forest) */}
-      <section className="flex flex-col justify-between bg-shell-bg px-6 py-8 text-white lg:w-[46%] lg:px-14 lg:py-12">
+      <section
+        data-dark-surface="true"
+        className="flex flex-col justify-between bg-shell-bg px-6 py-8 text-white lg:w-[46%] lg:px-14 lg:py-12"
+      >
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-500 text-shell-bg">
-            <Leaf className="h-6 w-6" strokeWidth={2.4} />
+            <Leaf className="h-6 w-6" strokeWidth={2.4} aria-hidden="true" />
           </div>
           <div>
             <div className="text-sm font-bold text-brand-500">TPST Universitas Diponegoro</div>
@@ -73,14 +76,14 @@ export function LoginPage() {
                 key={item}
                 className="flex items-center gap-3 rounded-xl border border-shell-border bg-shell-surface/70 px-4 py-3 text-sm text-emerald-50"
               >
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-500" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-500" aria-hidden="true" />
                 <span>{item}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        <p className="hidden text-xs text-emerald-200/60 lg:block">
+        <p className="hidden text-xs text-emerald-200/70 lg:block">
           Tugas Akhir Teknik Elektro UNDIP · Muchammad Haidar Rosyid &amp; Haryo Tejo Baskoro
         </p>
       </section>
@@ -98,7 +101,7 @@ export function LoginPage() {
               role="alert"
               className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-400 bg-amber-50 px-3.5 py-3 text-sm font-medium text-amber-950"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
@@ -109,7 +112,10 @@ export function LoginPage() {
                 Email Pengguna
               </label>
               <div className="relative mt-1.5">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Mail
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                  aria-hidden="true"
+                />
                 <input
                   id="login-email"
                   type="email"
@@ -118,7 +124,7 @@ export function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="operator@tpst.id"
-                  className="min-h-[46px] w-full rounded-xl border border-surface-border bg-white pl-10 pr-3.5 text-sm text-[#0F1F16] focus:border-brand-700"
+                  className="min-h-[46px] w-full rounded-xl border border-surface-input bg-white pl-10 pr-3.5 text-sm text-[#0F1F16] focus:border-brand-700"
                 />
               </div>
             </div>
@@ -131,7 +137,10 @@ export function LoginPage() {
                 Kata Sandi
               </label>
               <div className="relative mt-1.5">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Lock
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                  aria-hidden="true"
+                />
                 <input
                   id="login-password"
                   type="password"
@@ -140,7 +149,7 @@ export function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Masukkan kata sandi"
-                  className="min-h-[46px] w-full rounded-xl border border-surface-border bg-white pl-10 pr-3.5 text-sm text-[#0F1F16] focus:border-brand-700"
+                  className="min-h-[46px] w-full rounded-xl border border-surface-input bg-white pl-10 pr-3.5 text-sm text-[#0F1F16] focus:border-brand-700"
                 />
               </div>
             </div>
@@ -148,7 +157,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[48px] w-full rounded-xl bg-brand-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-800 disabled:opacity-60"
+              className="min-h-[48px] w-full rounded-xl bg-brand-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-brand-800 active:bg-shell-bg disabled:bg-slate-300 disabled:text-slate-600"
             >
               {submitting ? 'Memeriksa akun...' : 'Masuk ke Dashboard'}
             </button>
@@ -163,25 +172,25 @@ export function LoginPage() {
                 <button
                   type="button"
                   onClick={() => fillDemo('admin@tpst.id', 'admin123')}
-                  className="min-h-[44px] rounded-xl border border-amber-500 bg-white px-3 py-2 text-xs font-bold text-amber-950 transition-colors hover:bg-amber-100/70"
+                  className="min-h-[44px] rounded-xl border border-amber-500 bg-white px-3 py-2 text-xs font-bold text-amber-950 transition-colors hover:bg-amber-100/70 active:bg-amber-100"
                 >
                   Admin (Akses Penuh)
                 </button>
                 <button
                   type="button"
                   onClick={() => fillDemo('operator@tpst.id', 'operator123')}
-                  className="min-h-[44px] rounded-xl border border-amber-500 bg-white px-3 py-2 text-xs font-bold text-amber-950 transition-colors hover:bg-amber-100/70"
+                  className="min-h-[44px] rounded-xl border border-amber-500 bg-white px-3 py-2 text-xs font-bold text-amber-950 transition-colors hover:bg-amber-100/70 active:bg-amber-100"
                 >
                   Operator TPST
                 </button>
               </div>
-              <p className="mt-2.5 text-[11px] text-amber-900/80">
+              <p className="mt-2.5 text-[11px] text-amber-900">
                 Panel ini otomatis tersembunyi pada build produksi (VITE_DATA_SOURCE=firebase).
               </p>
             </div>
           )}
         </div>
       </section>
-    </div>
+    </main>
   );
 }

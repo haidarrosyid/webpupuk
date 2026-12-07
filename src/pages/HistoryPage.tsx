@@ -174,9 +174,9 @@ export function HistoryPage() {
         </div>
       )}
 
-      <SensorCharts logs={logs} config={config} />
+      <SensorCharts logs={logs} config={config} loading={loading} />
 
-      <LogTable logs={logs} config={config} />
+      <LogTable logs={logs} config={config} loading={loading} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import {
   Area,
   AreaChart,
@@ -44,14 +44,44 @@ interface CustomDotProps {
 export interface SensorChartsProps {
   logs: SensorLog[];
   config: SystemConfig;
+  loading?: boolean;
 }
 
-function formatAxisTime(ts: number): string {
+const CHART_TABS: Array<{ id: ChartTab; label: string; title: string }> = [
+  {
+    id: 'solid',
+    label: 'Pupuk Padat (Lembap & Suhu)',
+    title: 'Tren Kelembapan & Suhu Media Pupuk Padat terhadap Ambang Batas',
+  },
+  {
+    id: 'npk',
+    label: 'Nutrisi NPK (Padat)',
+    title: 'Perkembangan Kadar Nitrogen (N), Fosfor (P), dan Kalium (K) Pupuk Padat',
+  },
+  {
+    id: 'liquid',
+    label: 'Pupuk Cair (pH & TDS)',
+    title: 'Stabilitas pH & Kepekatan Nutrisi (TDS) Larutan Pupuk Cair',
+  },
+  {
+    id: 'tank',
+    label: 'Level Tangki (%)',
+    title: 'Dinamika Level Cairan Tangki JSN-SR04T terhadap Batas Aman 15%-95%',
+  },
+  {
+    id: 'power',
+    label: 'Daya Listrik (W)',
+    title: 'Konsumsi Daya Aktif Sistem Fermentasi (PZEM-004T)',
+  },
+];
+
+function formatAxisTime(ts: number, includeSeconds: boolean): string {
   return new Intl.DateTimeFormat('id-ID', {
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
+    ...(includeSeconds ? { second: '2-digit' } : {}),
   }).format(new Date(ts));
 }
 
@@ -91,15 +121,21 @@ function renderAnomalyDot(
   );
 }
 
-export function SensorCharts({ logs, config }: SensorChartsProps) {
+export function SensorCharts({ logs, config, loading = false }: SensorChartsProps) {
   const [tab, setTab] = useState<ChartTab>('solid');
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const chartData = useMemo<ChartPoint[]>(() => {
     const sampled = downsampleLogs(logs, 300);
+    const spanMs =
+      sampled.length >= 2
+        ? sampled[sampled.length - 1].timestamp - sampled[0].timestamp
+        : 0;
+    const includeSeconds = spanMs <= 60 * 60 * 1000;
     return sampled.map((log) => {
       const tank = calculateTankLevel(log.liquid.distanceCm, config);
       return {
-        label: formatAxisTime(log.timestamp),
+        label: formatAxisTime(log.timestamp, includeSeconds),
         moisture: log.solid.moisture,
         temperature: log.solid.temperature,
         nitrogen: log.solid.nitrogen,
@@ -123,38 +159,30 @@ export function SensorCharts({ logs, config }: SensorChartsProps) {
     return { lowMoistCount, outPhCount };
   }, [logs, config]);
 
-  const tabs: Array<{ id: ChartTab; label: string }> = [
-    { id: 'solid', label: 'Pupuk Padat (Lembap & Suhu)' },
-    { id: 'npk', label: 'Nutrisi NPK (Padat)' },
-    { id: 'liquid', label: 'Pupuk Cair (pH & TDS)' },
-    { id: 'tank', label: 'Level Tangki (%)' },
-    { id: 'power', label: 'Daya Listrik (W)' },
-  ];
+  const activeTabMeta = CHART_TABS.find((t) => t.id === tab) ?? CHART_TABS[0];
+
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    let nextIndex: number | null = null;
+    if (e.key === 'ArrowRight') nextIndex = (currentIndex + 1) % CHART_TABS.length;
+    else if (e.key === 'ArrowLeft')
+      nextIndex = (currentIndex - 1 + CHART_TABS.length) % CHART_TABS.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = CHART_TABS.length - 1;
+
+    if (nextIndex !== null) {
+      e.preventDefault();
+      const nextTab = CHART_TABS[nextIndex];
+      setTab(nextTab.id);
+      tabRefs.current[nextTab.id]?.focus();
+    }
+  };
 
   return (
     <section className="pro-card p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Kategori grafik sensor">
-          {tabs.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.id}
-              onClick={() => setTab(item.id)}
-              className={`min-h-[44px] rounded-xl border px-3.5 text-xs font-bold transition-colors ${
-                tab === item.id
-                  ? 'border-brand-600 bg-brand-50 text-brand-800'
-                  : 'border-surface-border bg-white text-slate-600 hover:bg-surface-canvas'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-
-        {(anomalySummary.lowMoistCount > 0 || anomalySummary.outPhCount > 0) && (
-          <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-extrabold text-[#0F1F16]">{activeTabMeta.title}</h2>
+        {(anomalySummary.lowMoistCount > 0 || anomalySummary.outPhCount > 0) && !loading && (
+          <div className="rounded-lg border border-amber-400 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-950">
             Anomali terdeteksi: {anomalySummary.lowMoistCount}x kelembapan &lt;{' '}
             {config.moistureThreshold}% · {anomalySummary.outPhCount}x pH di luar{' '}
             {config.phMin.toFixed(1)}-{config.phMax.toFixed(1)}
@@ -162,12 +190,65 @@ export function SensorCharts({ logs, config }: SensorChartsProps) {
         )}
       </div>
 
-      {chartData.length === 0 ? (
-        <div className="mt-4 flex h-64 items-center justify-center rounded-xl border border-dashed border-surface-border bg-surface-canvas text-sm text-slate-500">
-          Tidak ada data grafik untuk rentang yang dipilih.
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Kategori grafik sensor">
+        {CHART_TABS.map((item, idx) => {
+          const isSelected = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              ref={(el) => {
+                tabRefs.current[item.id] = el;
+              }}
+              id={`chart-tab-${item.id}`}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              aria-controls="sensor-chart-panel"
+              tabIndex={isSelected ? 0 : -1}
+              onClick={() => setTab(item.id)}
+              onKeyDown={(e) => handleTabKeyDown(e, idx)}
+              className={`min-h-[44px] rounded-xl border px-3.5 text-xs font-bold transition-colors ${
+                isSelected
+                  ? 'border-brand-700 bg-brand-700 text-white shadow-sm'
+                  : 'border-surface-input bg-white text-slate-700 hover:bg-surface-canvas active:bg-slate-100'
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {loading ? (
+        <div
+          id="sensor-chart-panel"
+          role="tabpanel"
+          aria-labelledby={`chart-tab-${tab}`}
+          className="mt-4 flex h-64 items-center justify-center rounded-xl border border-surface-border bg-surface-canvas text-sm font-semibold text-slate-700"
+        >
+          Memuat data grafik Log Sensor...
+        </div>
+      ) : chartData.length === 0 ? (
+        <div
+          id="sensor-chart-panel"
+          role="tabpanel"
+          aria-labelledby={`chart-tab-${tab}`}
+          className="mt-4 flex h-64 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-surface-input bg-surface-canvas px-4 text-center"
+        >
+          <p className="text-sm font-semibold text-slate-700">
+            Tidak ada data grafik untuk rentang yang dipilih.
+          </p>
+          <p className="text-xs text-slate-600">
+            Pilih Batch Produksi lain atau perluas Rentang Tanggal pada panel filter di atas.
+          </p>
         </div>
       ) : (
-        <div className="mt-4 h-72 w-full rounded-xl border border-surface-border bg-surface-canvas/40 p-3">
+        <div
+          id="sensor-chart-panel"
+          role="tabpanel"
+          aria-labelledby={`chart-tab-${tab}`}
+          className="mt-4 h-72 w-full rounded-xl border border-surface-border bg-surface-canvas/40 p-3"
+        >
           <ResponsiveContainer width="100%" height="100%" minHeight={240}>
             {tab === 'solid' ? (
               <LineChart data={chartData}>

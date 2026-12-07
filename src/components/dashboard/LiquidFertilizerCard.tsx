@@ -30,18 +30,20 @@ export function LiquidFertilizerCard({
 
   const phZoneBadge =
     phZone === 'ideal'
-      ? { label: `Ideal (${config.phMin.toFixed(0)}-${config.phMax.toFixed(0)})`, cls: 'bg-hydro-600 text-white' }
+      ? { label: `Ideal (${config.phMin.toFixed(0)}-${config.phMax.toFixed(0)})`, cls: 'bg-hydro-700 text-white' }
       : phZone === 'acid'
-        ? { label: `Asam (< ${config.phMin.toFixed(1)})`, cls: 'bg-amber-600 text-white' }
+        ? { label: `Asam (< ${config.phMin.toFixed(1)})`, cls: 'bg-amber-700 text-white' }
         : { label: `Basa (> ${config.phMax.toFixed(1)})`, cls: 'bg-indigo-600 text-white' };
+
+  const clampedTankPercent = Math.min(100, Math.max(0, tank.levelPercent));
 
   return (
     <article className="pro-card flex flex-col gap-4 p-5">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-hydro-50 text-hydro-600">
-            <Droplet className="h-5 w-5" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-hydro-50 text-hydro-700">
+            <Droplet className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
             <h2 className="text-base font-extrabold text-[#0F1F16]">Pupuk Cair</h2>
@@ -102,7 +104,7 @@ export function LiquidFertilizerCard({
                 />
                 <div className="flex-1 bg-indigo-400" />
               </div>
-              <div className="mt-1.5 flex justify-between text-[10px] font-semibold text-slate-600">
+              <div className="mt-1.5 flex justify-between text-[11px] font-semibold text-slate-600">
                 <span>Asam &lt; {config.phMin.toFixed(0)}</span>
                 <span className="text-emerald-700">
                   {config.phMin.toFixed(0)}-{config.phMax.toFixed(0)} Ideal
@@ -128,39 +130,40 @@ export function LiquidFertilizerCard({
         <div className="flex flex-col items-center justify-between rounded-xl border border-surface-border bg-surface-canvas/70 p-4">
           <div className="text-xs font-bold text-[#0F1F16]">Tangki JSN-SR04T</div>
 
-          <div className="relative my-2 flex h-36 w-28 flex-col overflow-hidden rounded-2xl border-2 border-hydro-600 bg-white">
+          <div className="relative my-2 flex w-32 flex-col overflow-hidden rounded-2xl border-2 border-hydro-700 bg-white">
             {/* Blind Zone 20cm */}
-            <div className="flex h-6 shrink-0 items-center justify-center border-b border-dashed border-amber-500 bg-amber-50 text-[10px] font-bold text-amber-900">
+            <div className="flex h-6 shrink-0 items-center justify-center border-b border-dashed border-amber-600 bg-amber-50 text-[11px] font-bold text-amber-900">
               Blind {config.tankFullDistanceCm}cm
             </div>
-            {/* Effective Liquid Area */}
-            <div className="relative flex flex-1 items-end bg-slate-50">
+            {/* Effective Liquid Area (explicit 120px height so % fill is deterministic across browsers) */}
+            <div className="relative h-[120px] w-full bg-slate-50">
               {/* 95% High Safety Mark */}
               <div
                 data-testid="tank-mark-95"
-                className="pointer-events-none absolute inset-x-0 z-10 flex items-center justify-end border-t border-dashed border-amber-600/80 pr-1"
+                className="pointer-events-none absolute inset-x-0 z-10 flex items-center justify-end border-t border-dashed border-amber-700/80 pr-1"
                 style={{ bottom: '95%' }}
               >
-                <span className="metric-value rounded bg-white/85 px-1 text-[9px] font-bold leading-tight text-amber-800">
+                <span className="metric-value rounded bg-white/95 px-1 text-[10px] font-bold leading-tight text-amber-900">
                   95%
                 </span>
               </div>
               {/* 15% Low Safety Mark */}
               <div
                 data-testid="tank-mark-15"
-                className="pointer-events-none absolute inset-x-0 z-10 flex items-center justify-end border-t border-dashed border-amber-600/80 pr-1"
+                className="pointer-events-none absolute inset-x-0 z-10 flex items-center justify-end border-t border-dashed border-amber-700/80 pr-1"
                 style={{ bottom: '15%' }}
               >
-                <span className="metric-value rounded bg-white/85 px-1 text-[9px] font-bold leading-tight text-amber-800">
+                <span className="metric-value rounded bg-white/95 px-1 text-[10px] font-bold leading-tight text-amber-900">
                   15%
                 </span>
               </div>
               <div
-                className="w-full bg-gradient-to-b from-cyan-400 to-hydro-600 transition-all duration-300"
-                style={{ height: `${tank.levelPercent}%` }}
+                data-testid="tank-liquid-fill"
+                className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-cyan-400 to-hydro-600 transition-[height] duration-200"
+                style={{ height: `${clampedTankPercent}%` }}
               />
-              <div className="metric-value absolute inset-0 flex items-center justify-center text-lg font-extrabold text-[#0F1F16] drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]">
-                {Math.round(tank.levelPercent)}%
+              <div className="metric-value absolute inset-0 z-20 flex items-center justify-center text-lg font-extrabold text-[#0F1F16] drop-shadow-[0_1px_2px_rgba(255,255,255,0.95)]">
+                {Math.round(clampedTankPercent)}%
               </div>
             </div>
           </div>

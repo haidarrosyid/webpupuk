@@ -5,6 +5,7 @@ import type { SensorLog, SystemConfig } from '../../types/monitoring';
 export interface LogTableProps {
   logs: SensorLog[];
   config: SystemConfig;
+  loading?: boolean;
 }
 
 const PAGE_SIZE = 25;
@@ -30,7 +31,7 @@ function activeActuatorsLabel(act: SensorLog['actuators']): string {
   return list.length > 0 ? list.join(', ') : '-';
 }
 
-export function LogTable({ logs, config }: LogTableProps) {
+export function LogTable({ logs, config, loading = false }: LogTableProps) {
   const [page, setPage] = useState(1);
 
   const sortedNewest = useMemo(
@@ -57,18 +58,28 @@ export function LogTable({ logs, config }: LogTableProps) {
         </span>
       </div>
 
-      {sortedNewest.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-dashed border-surface-border bg-surface-canvas p-8 text-center">
+      {loading ? (
+        <div
+          role="status"
+          className="mt-4 rounded-xl border border-surface-border bg-surface-canvas p-8 text-center text-sm font-semibold text-slate-700"
+        >
+          Memuat daftar Log Sensor...
+        </div>
+      ) : sortedNewest.length === 0 ? (
+        <div className="mt-4 rounded-xl border border-dashed border-surface-input bg-surface-canvas p-8 text-center">
           <p className="text-sm font-semibold text-slate-700">
             Belum ada Log Sensor pada rentang ini.
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-600">
             Coba pilih Batch Produksi lain atau perluas rentang tanggal.
           </p>
         </div>
       ) : (
         <>
-          <div className="mt-4 overflow-x-auto">
+          <p className="mt-2 text-xs text-slate-600 sm:hidden">
+            Geser tabel ke kanan untuk melihat pH, TDS, tangki, daya, dan status aktuator.
+          </p>
+          <div className="mt-3 overflow-x-auto sm:mt-4">
             <table className="w-full min-w-[880px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-surface-border bg-surface-canvas text-slate-600">
@@ -149,7 +160,7 @@ export function LogTable({ logs, config }: LogTableProps) {
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="min-h-[44px] rounded-lg border border-surface-border bg-white px-3.5 font-semibold text-slate-700 hover:bg-surface-canvas disabled:opacity-50"
+                className="min-h-[44px] rounded-lg border border-surface-input bg-white px-3.5 font-semibold text-slate-700 hover:bg-surface-canvas active:bg-slate-100 disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600"
               >
                 Sebelumnya
               </button>
@@ -157,7 +168,7 @@ export function LogTable({ logs, config }: LogTableProps) {
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="min-h-[44px] rounded-lg border border-surface-border bg-white px-3.5 font-semibold text-slate-700 hover:bg-surface-canvas disabled:opacity-50"
+                className="min-h-[44px] rounded-lg border border-surface-input bg-white px-3.5 font-semibold text-slate-700 hover:bg-surface-canvas active:bg-slate-100 disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600"
               >
                 Berikutnya
               </button>

@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect, type ReactNode } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { MonitoringProvider } from './contexts/MonitoringContext';
@@ -8,6 +8,23 @@ import { DashboardPage } from './pages/DashboardPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { LoginPage } from './pages/LoginPage';
 import { SettingsPage } from './pages/SettingsPage';
+
+const ROUTE_TITLES: Record<string, string> = {
+  '/login': 'Masuk - Monitoring Fermentasi Pupuk Organik TPST UNDIP',
+  '/': 'Dashboard Operasional - TPST UNDIP',
+  '/batches': 'Batch Produksi Paralel - TPST UNDIP',
+  '/history': 'Riwayat Log Sensor & Export CSV - TPST UNDIP',
+  '/settings': 'Pengaturan Admin & Kalibrasi - TPST UNDIP',
+};
+
+function RouteTitleSync() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.title =
+      ROUTE_TITLES[pathname] ?? 'Monitoring Fermentasi Pupuk Organik - TPST UNDIP';
+  }, [pathname]);
+  return null;
+}
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, authLoading } = useAuth();
@@ -37,7 +54,9 @@ function RequireAdmin({ children }: { children: ReactNode }) {
 
 export function AppRoutes() {
   return (
-    <Routes>
+    <>
+      <RouteTitleSync />
+      <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route
         path="/"
@@ -74,7 +93,8 @@ export function AppRoutes() {
         }
       />
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+      </Routes>
+    </>
   );
 }
 

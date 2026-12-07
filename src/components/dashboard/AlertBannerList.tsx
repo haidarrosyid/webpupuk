@@ -18,7 +18,7 @@ export function AlertBannerList({ alerts, lastError, onClearError }: AlertBanner
           className="flex items-start justify-between gap-3 rounded-xl border-2 border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950"
         >
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
             <div>
               <div className="font-bold">Gagal Eksekusi Perintah</div>
               <p className="mt-0.5 text-xs sm:text-sm">{lastError}</p>
@@ -28,9 +28,9 @@ export function AlertBannerList({ alerts, lastError, onClearError }: AlertBanner
             type="button"
             aria-label="Tutup pesan error"
             onClick={onClearError}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-amber-800 hover:bg-amber-100"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-amber-800 hover:bg-amber-100 active:bg-amber-200"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}
@@ -60,9 +60,9 @@ export function AlertBannerList({ alerts, lastError, onClearError }: AlertBanner
               }`}
             >
               {isCritical ? (
-                <OctagonAlert className="h-3.5 w-3.5" />
+                <OctagonAlert className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
-                <AlertTriangle className="h-3.5 w-3.5" />
+                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               <span>{alert.title}</span>
             </span>

@@ -126,14 +126,19 @@ describe('HistoryPage', () => {
     repo.dispose();
   });
 
-  it('FR-06: provides selectable Nutrisi NPK (Padat) chart tab alongside solid, liquid, tank, and power charts', async () => {
+  it('FR-06: provides selectable Nutrisi NPK (Padat) chart tab with ARIA tabpanel and ArrowRight keyboard navigation', async () => {
     const user = userEvent.setup();
     const { repo } = await renderHistory('/history?batchId=batch_solid_001');
 
-    const npkTab = await screen.findByRole('tab', { name: /Nutrisi NPK \(Padat\)/i });
-    expect(npkTab).toBeInTheDocument();
-    await user.click(npkTab);
+    const solidTab = await screen.findByRole('tab', { name: /Pupuk Padat/i });
+    const npkTab = screen.getByRole('tab', { name: /Nutrisi NPK \(Padat\)/i });
+    expect(screen.getByRole('tabpanel')).toBeInTheDocument();
+
+    solidTab.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(npkTab).toHaveFocus();
     expect(npkTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('heading', { name: /Perkembangan Kadar Nitrogen/i })).toBeInTheDocument();
     repo.dispose();
   });
 });
