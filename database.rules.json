@@ -1,0 +1,38 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "device": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true"
+    },
+    "sensors": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true"
+    },
+    "actuators": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true"
+    },
+    "commands": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true",
+      ".write": "auth != null && root.child('users/' + auth.uid + '/active').val() === true"
+    },
+    "batches": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true",
+      ".write": "auth != null && root.child('users/' + auth.uid + '/active').val() === true"
+    },
+    "sensorLogs": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true",
+      ".indexOn": ["timestamp"]
+    },
+    "config": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true",
+      ".write": "auth != null && root.child('users/' + auth.uid + '/active').val() === true && root.child('users/' + auth.uid + '/role').val() === 'admin'"
+    },
+    "users": {
+      ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true && root.child('users/' + auth.uid + '/role').val() === 'admin'",
+      "$uid": {
+        ".read": "auth != null && ($uid === auth.uid || (root.child('users/' + auth.uid + '/active').val() === true && root.child('users/' + auth.uid + '/role').val() === 'admin'))",
+        ".write": "auth != null && root.child('users/' + auth.uid + '/active').val() === true && root.child('users/' + auth.uid + '/role').val() === 'admin'"
+      }
+    }
+  }
+}

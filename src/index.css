@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-shell-bg: #0d261c;
+  --color-shell-surface: #16382a;
+  --color-shell-active: #194231;
+  --color-shell-fg: #ecfdf5;
+  --color-shell-muted: #94b8a6;
+
+  --color-background: #f4f8f5;
+  --color-foreground: #0f1f16;
+  --color-card: #ffffff;
+  --color-muted: #ebf2ed;
+  --color-muted-foreground: #475569;
+  --color-border: #d5e3da;
+
+  --color-primary: #15803d;
+  --color-primary-hover: #166534;
+  --color-secondary: #22c55e;
+  --color-liquid: #0891b2;
+  --color-liquid-surface: #ecfeff;
+  --color-liquid-border: #a5f3fc;
+  --color-liquid-ink: #164e63;
+
+  --color-warning: #a16207;
+  --color-warning-border: #f59e0b;
+  --color-warning-surface: #fffbeb;
+  --color-destructive: #dc2626;
+  --color-destructive-hover: #b91c1c;
+  --color-destructive-surface: #fef2f2;
+  --color-ring: #15803d;
+}
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', 'Fira Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color: var(--color-foreground);
+    background-color: var(--color-background);
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  label[for],
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+.metric-value {
+  font-family: 'Fira Code', 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.pro-card {
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 31, 22, 0.05), 0 4px 12px rgba(15, 31, 22, 0.03);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

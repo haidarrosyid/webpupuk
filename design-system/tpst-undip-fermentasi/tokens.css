@@ -1,0 +1,58 @@
+/* UI/UX Pro Max Design Tokens — TPST UNDIP Fermentasi Pupuk Organik */
+:root {
+  /* Shell & Surfaces */
+  --color-shell-bg: #0d261c;
+  --color-shell-surface: #16382a;
+  --color-shell-active: #1d4d38;
+  --color-shell-fg: #ecfdf5;
+  --color-shell-muted: #94b8a6;
+
+  /* Workspace & Cards */
+  --color-background: #f4f8f5;
+  --color-foreground: #0f1f16;
+  --color-card: #ffffff;
+  --color-card-foreground: #0f1f16;
+  --color-muted: #ebf2ed;
+  --color-muted-foreground: #475569;
+  --color-border: #d5e3da;
+
+  /* Domain Brand & Semantic */
+  --color-primary: #15803d;
+  --color-primary-hover: #166534;
+  --color-on-primary: #ffffff;
+  --color-secondary: #22c55e;
+  --color-liquid: #0891b2;
+  --color-liquid-surface: #ecfeff;
+  --color-liquid-border: #a5f3fc;
+  --color-liquid-ink: #164e63;
+
+  /* Safety & Alerts */
+  --color-warning: #a16207;
+  --color-warning-border: #f59e0b;
+  --color-warning-surface: #fffbeb;
+  --color-destructive: #dc2626;
+  --color-destructive-hover: #b91c1c;
+  --color-on-destructive: #ffffff;
+  --color-destructive-surface: #fef2f2;
+  --color-ring: #15803d;
+
+  /* Typography */
+  --font-heading: 'Plus Jakarta Sans', 'Fira Sans', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', 'Fira Sans', system-ui, sans-serif;
+  --font-mono: 'Fira Code', 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Spacing (Density 8/10 Dashboard Scale) */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-2xl: 24px;
+
+  /* Radii & Elevation */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-card: 0 1px 3px rgba(15, 31, 22, 0.05), 0 4px 12px rgba(15, 31, 22, 0.03);
+  --shadow-modal: 0 16px 40px rgba(13, 38, 28, 0.24);
+}

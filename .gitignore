@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.local
+
+# Environment secrets
+.env
+.env.local
+.env.production
+.env.production.local
+
+# Superpowers scratch workspace
+.superpowers/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
