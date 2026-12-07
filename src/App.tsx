@@ -7,6 +7,7 @@ import { BatchesPage } from './pages/BatchesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { LoginPage } from './pages/LoginPage';
+import { SettingsPage } from './pages/SettingsPage';
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, authLoading } = useAuth();
@@ -32,14 +33,6 @@ function RequireAdmin({ children }: { children: ReactNode }) {
     return <Navigate to="/" replace />;
   }
   return <>{children}</>;
-}
-
-function PlaceholderPage({ title }: { title: string }) {
-  return (
-    <div className="pro-card p-6">
-      <h1 className="text-xl font-bold text-[#0F1F16]">{title}</h1>
-    </div>
-  );
 }
 
 export function AppRoutes() {
@@ -75,7 +68,7 @@ export function AppRoutes() {
         element={
           <RequireAuth>
             <RequireAdmin>
-              <PlaceholderPage title="Pengaturan Sistem & Kalibrasi Admin" />
+              <SettingsPage />
             </RequireAdmin>
           </RequireAuth>
         }
