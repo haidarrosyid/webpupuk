@@ -1,0 +1,169 @@
+import { useEffect, useMemo, useState } from 'react';
+import { calculateTankLevel } from '../../domain/tankCalculations';
+import type { SensorLog, SystemConfig } from '../../types/monitoring';
+
+export interface LogTableProps {
+  logs: SensorLog[];
+  config: SystemConfig;
+}
+
+const PAGE_SIZE = 25;
+
+function formatWibTable(ts: number): string {
+  return new Intl.DateTimeFormat('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).format(new Date(ts));
+}
+
+function activeActuatorsLabel(act: SensorLog['actuators']): string {
+  const list: string[] = [];
+  if (act.shredder) list.push('Pencacah');
+  if (act.waterPump) list.push('Pompa Air');
+  if (act.mixerRunning) list.push('Pengaduk');
+  if (act.dosingPhUp) list.push('pH UP');
+  if (act.dosingPhDown) list.push('pH DOWN');
+  return list.length > 0 ? list.join(', ') : '-';
+}
+
+export function LogTable({ logs, config }: LogTableProps) {
+  const [page, setPage] = useState(1);
+
+  const sortedNewest = useMemo(
+    () => [...logs].sort((a, b) => b.timestamp - a.timestamp),
+    [logs],
+  );
+  const totalPages = Math.max(1, Math.ceil(sortedNewest.length / PAGE_SIZE));
+
+  useEffect(() => {
+    setPage(1);
+  }, [logs]);
+
+  const startIdx = (page - 1) * PAGE_SIZE;
+  const pageRows = sortedNewest.slice(startIdx, startIdx + PAGE_SIZE);
+
+  return (
+    <section className="pro-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-extrabold text-[#0F1F16]">
+          Tabel Log Sensor (Urutan Terbaru · Paginasi 25 Baris)
+        </h2>
+        <span className="text-xs font-semibold text-slate-600">
+          Total {sortedNewest.length} Log Sensor
+        </span>
+      </div>
+
+      {sortedNewest.length === 0 ? (
+        <div className="mt-4 rounded-xl border border-dashed border-surface-border bg-surface-canvas p-8 text-center">
+          <p className="text-sm font-semibold text-slate-700">
+            Belum ada Log Sensor pada rentang ini.
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Coba pilih Batch Produksi lain atau perluas rentang tanggal.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[880px] border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-surface-border bg-surface-canvas text-slate-600">
+                  <th className="rounded-l-lg px-3 py-2.5 font-bold">Waktu WIB</th>
+                  <th className="px-3 py-2.5 font-bold">Sumber</th>
+                  <th className="px-3 py-2.5 font-bold">N / P / K</th>
+                  <th className="px-3 py-2.5 font-bold">Suhu</th>
+                  <th className="px-3 py-2.5 font-bold">Lembap</th>
+                  <th className="px-3 py-2.5 font-bold">pH</th>
+                  <th className="px-3 py-2.5 font-bold">TDS</th>
+                  <th className="px-3 py-2.5 font-bold">Tangki</th>
+                  <th className="px-3 py-2.5 font-bold">Daya</th>
+                  <th className="rounded-r-lg px-3 py-2.5 font-bold">Aktuator Aktif</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-surface-border">
+                {pageRows.map((row) => {
+                  const tank = calculateTankLevel(row.liquid.distanceCm, config);
+                  const sourceMeta =
+                    row.source === 'manual'
+                      ? { label: 'Manual', cls: 'bg-brand-100 text-brand-800' }
+                      : row.source === 'auto'
+                        ? { label: 'Otomatis', cls: 'bg-amber-100 text-amber-900' }
+                        : { label: 'Berkala', cls: 'bg-slate-200 text-slate-700' };
+
+                  return (
+                    <tr key={row.id} className="hover:bg-surface-canvas/50">
+                      <td className="metric-value whitespace-nowrap px-3 py-2.5 text-slate-700">
+                        {formatWibTable(row.timestamp)}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${sourceMeta.cls}`}>
+                          {sourceMeta.label}
+                        </span>
+                      </td>
+                      <td className="metric-value px-3 py-2.5 text-slate-800">
+                        {row.solid.nitrogen}/{row.solid.phosphorus}/{row.solid.potassium}
+                      </td>
+                      <td className="metric-value px-3 py-2.5">{row.solid.temperature.toFixed(1)}°C</td>
+                      <td
+                        className={`metric-value px-3 py-2.5 font-semibold ${
+                          row.solid.moisture < config.moistureThreshold ? 'text-amber-800' : 'text-slate-800'
+                        }`}
+                      >
+                        {row.solid.moisture.toFixed(1)}%
+                      </td>
+                      <td
+                        className={`metric-value px-3 py-2.5 font-semibold ${
+                          row.liquid.ph < config.phMin || row.liquid.ph > config.phMax
+                            ? 'text-red-700'
+                            : 'text-slate-800'
+                        }`}
+                      >
+                        {row.liquid.ph.toFixed(1)}
+                      </td>
+                      <td className="metric-value px-3 py-2.5">{row.liquid.tds} ppm</td>
+                      <td className="metric-value px-3 py-2.5">
+                        {Math.round(tank.levelPercent)}% ({tank.volumeLiters}L)
+                      </td>
+                      <td className="metric-value px-3 py-2.5">{row.power.powerW.toFixed(1)} W</td>
+                      <td className="px-3 py-2.5 text-slate-700">
+                        {activeActuatorsLabel(row.actuators)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+            <span>
+              Menampilkan {startIdx + 1} - {Math.min(startIdx + PAGE_SIZE, sortedNewest.length)} dari{' '}
+              {sortedNewest.length} Log Sensor · Halaman {page} dari {totalPages}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="min-h-[38px] rounded-lg border border-surface-border bg-white px-3 font-semibold text-slate-700 hover:bg-surface-canvas disabled:opacity-50"
+              >
+                Sebelumnya
+              </button>
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="min-h-[38px] rounded-lg border border-surface-border bg-white px-3 font-semibold text-slate-700 hover:bg-surface-canvas disabled:opacity-50"
+              >
+                Berikutnya
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

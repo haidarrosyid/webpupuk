@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { MonitoringProvider } from './contexts/MonitoringContext';
 import { BatchesPage } from './pages/BatchesPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { HistoryPage } from './pages/HistoryPage';
 import { LoginPage } from './pages/LoginPage';
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -65,7 +66,7 @@ export function AppRoutes() {
         path="/history"
         element={
           <RequireAuth>
-            <PlaceholderPage title="Riwayat Log Sensor & Export CSV" />
+            <HistoryPage />
           </RequireAuth>
         }
       />
