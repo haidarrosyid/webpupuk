@@ -55,7 +55,7 @@ export function HistoryFilterBar({
             <button
               type="button"
               onClick={() => onModeChange('batch')}
-              className={`min-h-[40px] rounded-lg px-3.5 text-xs font-bold transition-colors ${
+              className={`min-h-[44px] rounded-lg px-3.5 text-xs font-bold transition-colors ${
                 mode === 'batch'
                   ? 'bg-brand-700 text-white shadow-sm'
                   : 'text-slate-700 hover:bg-white'
@@ -66,7 +66,7 @@ export function HistoryFilterBar({
             <button
               type="button"
               onClick={() => onModeChange('range')}
-              className={`min-h-[40px] rounded-lg px-3.5 text-xs font-bold transition-colors ${
+              className={`min-h-[44px] rounded-lg px-3.5 text-xs font-bold transition-colors ${
                 mode === 'range'
                   ? 'bg-brand-700 text-white shadow-sm'
                   : 'text-slate-700 hover:bg-white'

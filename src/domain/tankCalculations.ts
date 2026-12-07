@@ -26,7 +26,12 @@ export function calculateTankLevel(
     Number.isFinite(tankFullDistanceCm) &&
     Number.isFinite(tankCapacityLiters);
 
-  if (!configIsFinite || effectiveHeightCm <= 0 || tankCapacityLiters <= 0) {
+  if (
+    !configIsFinite ||
+    tankFullDistanceCm < 0 ||
+    effectiveHeightCm <= 0 ||
+    tankCapacityLiters <= 0
+  ) {
     return {
       levelPercent: 0,
       volumeLiters: 0,

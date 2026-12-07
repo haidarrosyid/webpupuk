@@ -89,7 +89,7 @@ export function BatchHistoryTable({ archivedBatches }: BatchHistoryTableProps) {
                     <td className="px-3.5 py-3 text-right">
                       <Link
                         to={`/history?batchId=${encodeURIComponent(batch.id)}`}
-                        className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                        className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
                           batch.type === 'solid'
                             ? 'border-brand-500/50 bg-brand-50 text-brand-800 hover:bg-brand-100'
                             : 'border-hydro-200 bg-hydro-50 text-hydro-900 hover:bg-hydro-200/40'

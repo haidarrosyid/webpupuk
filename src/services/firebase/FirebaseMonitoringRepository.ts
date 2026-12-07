@@ -84,6 +84,13 @@ const FALLBACK_COMMANDS: ActuatorCommands = {
   requestedAt: 0,
 };
 
+function resolveDomainKeys(patch: ActuatorCommandPatch): string[] {
+  const keys: string[] = [];
+  if (patch.shredder !== undefined) keys.push('shredder');
+  if (patch.mixerMode !== undefined || patch.mixerManualRun !== undefined) keys.push('mixer');
+  return keys.length > 0 ? keys : ['actuator'];
+}
+
 export class FirebaseMonitoringRepository implements MonitoringRepository {
   private auth: Auth;
   private db: Database;
@@ -172,89 +179,117 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
   }
 
   subscribeDeviceStatus(callback: (status: DeviceStatus) => void): Unsubscribe {
-    const rawUnsub = onValue(ref(this.db, FIREBASE_PATHS.deviceStatus), (snap) => {
-      const val = snap.exists() ? (snap.val() as Partial<DeviceStatus>) : {};
-      callback({ ...FALLBACK_DEVICE, ...val });
-    });
+    const rawUnsub = onValue(
+      ref(this.db, FIREBASE_PATHS.deviceStatus),
+      (snap) => {
+        const val = snap.exists() ? (snap.val() as Partial<DeviceStatus>) : {};
+        callback({ ...FALLBACK_DEVICE, ...val });
+      },
+      () => callback({ ...FALLBACK_DEVICE }),
+    );
     return this.trackUnsub(rawUnsub);
   }
 
   subscribeLatestSensor(callback: (snapshot: SensorSnapshot) => void): Unsubscribe {
-    const rawUnsub = onValue(ref(this.db, FIREBASE_PATHS.latestSensor), (snap) => {
-      const val = snap.exists() ? (snap.val() as Partial<SensorSnapshot>) : {};
-      const merged: SensorSnapshot = {
-        ...FALLBACK_SENSOR,
-        ...val,
-        solid: { ...FALLBACK_SENSOR.solid, ...(val.solid ?? {}) },
-        liquid: { ...FALLBACK_SENSOR.liquid, ...(val.liquid ?? {}) },
-        power: { ...FALLBACK_SENSOR.power, ...(val.power ?? {}) },
-      };
-      this.latestSensorTimestamp = merged.timestamp;
-      callback(merged);
-    });
+    const rawUnsub = onValue(
+      ref(this.db, FIREBASE_PATHS.latestSensor),
+      (snap) => {
+        const val = snap.exists() ? (snap.val() as Partial<SensorSnapshot>) : {};
+        const merged: SensorSnapshot = {
+          ...FALLBACK_SENSOR,
+          ...val,
+          solid: { ...FALLBACK_SENSOR.solid, ...(val.solid ?? {}) },
+          liquid: { ...FALLBACK_SENSOR.liquid, ...(val.liquid ?? {}) },
+          power: { ...FALLBACK_SENSOR.power, ...(val.power ?? {}) },
+        };
+        this.latestSensorTimestamp = merged.timestamp;
+        callback(merged);
+      },
+      () => callback({ ...FALLBACK_SENSOR }),
+    );
     return this.trackUnsub(rawUnsub);
   }
 
   subscribeActuators(callback: (state: ActuatorReportedState) => void): Unsubscribe {
-    const rawUnsub = onValue(ref(this.db, FIREBASE_PATHS.reportedActuators), (snap) => {
-      const val = snap.exists() ? (snap.val() as Partial<ActuatorReportedState>) : {};
-      this.latestReportedActuators = { ...FALLBACK_ACTUATORS, ...val };
-      callback({ ...this.latestReportedActuators });
-    });
+    const rawUnsub = onValue(
+      ref(this.db, FIREBASE_PATHS.reportedActuators),
+      (snap) => {
+        const val = snap.exists() ? (snap.val() as Partial<ActuatorReportedState>) : {};
+        this.latestReportedActuators = { ...FALLBACK_ACTUATORS, ...val };
+        callback({ ...this.latestReportedActuators });
+      },
+      () => callback({ ...FALLBACK_ACTUATORS }),
+    );
     return this.trackUnsub(rawUnsub);
   }
 
   subscribeCommands(callback: (commands: ActuatorCommands) => void): Unsubscribe {
-    const rawUnsub = onValue(ref(this.db, FIREBASE_PATHS.commands), (snap) => {
-      const val = snap.exists() ? (snap.val() as Partial<ActuatorCommands>) : {};
-      callback({ ...FALLBACK_COMMANDS, ...val });
-    });
+    const rawUnsub = onValue(
+      ref(this.db, FIREBASE_PATHS.commands),
+      (snap) => {
+        const val = snap.exists() ? (snap.val() as Partial<ActuatorCommands>) : {};
+        callback({ ...FALLBACK_COMMANDS, ...val });
+      },
+      () => callback({ ...FALLBACK_COMMANDS }),
+    );
     return this.trackUnsub(rawUnsub);
   }
 
   subscribeConfig(callback: (config: SystemConfig) => void): Unsubscribe {
-    const rawUnsub = onValue(ref(this.db, FIREBASE_PATHS.config), (snap) => {
-      const val = snap.exists() ? (snap.val() as Partial<SystemConfig>) : {};
-      callback({ ...DEFAULT_SYSTEM_CONFIG, ...val });
-    });
+    const rawUnsub = onValue(
+      ref(this.db, FIREBASE_PATHS.config),
+      (snap) => {
+        const val = snap.exists() ? (snap.val() as Partial<SystemConfig>) : {};
+        callback({ ...DEFAULT_SYSTEM_CONFIG, ...val });
+      },
+      () => callback({ ...DEFAULT_SYSTEM_CONFIG }),
+    );
     return this.trackUnsub(rawUnsub);
   }
 
   subscribeBatches(callback: (batches: Batch[]) => void): Unsubscribe {
-    const rawUnsub = onValue(ref(this.db, FIREBASE_PATHS.batches), (snap) => {
-      if (!snap.exists()) {
-        callback([]);
-        return;
-      }
-      const map = snap.val() as Record<string, Batch>;
-      const list = Object.entries(map)
-        .map(([id, item]) => ({
-          ...item,
-          id: item.id || id,
-          notes: Array.isArray(item.notes) ? item.notes : [],
-        }))
-        .sort((a, b) => b.startDate - a.startDate);
-      callback(list);
-    });
+    const rawUnsub = onValue(
+      ref(this.db, FIREBASE_PATHS.batches),
+      (snap) => {
+        if (!snap.exists()) {
+          callback([]);
+          return;
+        }
+        const map = snap.val() as Record<string, Batch>;
+        const list = Object.entries(map)
+          .map(([id, item]) => ({
+            ...item,
+            id: item.id || id,
+            notes: Array.isArray(item.notes) ? item.notes : [],
+          }))
+          .sort((a, b) => b.startDate - a.startDate);
+        callback(list);
+      },
+      () => callback([]),
+    );
     return this.trackUnsub(rawUnsub);
   }
 
   subscribeUsers(callback: (users: UserProfile[]) => void): Unsubscribe {
-    const rawUnsub = onValue(ref(this.db, FIREBASE_PATHS.users), (snap) => {
-      if (!snap.exists()) {
-        callback([]);
-        return;
-      }
-      const map = snap.val() as Record<string, Omit<UserProfile, 'uid'>>;
-      const list = Object.entries(map).map(([uid, item]) => ({
-        uid,
-        name: item.name,
-        email: item.email,
-        role: item.role === 'admin' ? ('admin' as const) : ('operator' as const),
-        active: item.active !== false,
-      }));
-      callback(list);
-    });
+    const rawUnsub = onValue(
+      ref(this.db, FIREBASE_PATHS.users),
+      (snap) => {
+        if (!snap.exists()) {
+          callback([]);
+          return;
+        }
+        const map = snap.val() as Record<string, Omit<UserProfile, 'uid'>>;
+        const list = Object.entries(map).map(([uid, item]) => ({
+          uid,
+          name: item.name,
+          email: item.email,
+          role: item.role === 'admin' ? ('admin' as const) : ('operator' as const),
+          active: item.active !== false,
+        }));
+        callback(list);
+      },
+      () => callback([]),
+    );
     return this.trackUnsub(rawUnsub);
   }
 
@@ -262,7 +297,10 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
     const nonce = Date.now();
     const prevTimestamp = this.latestSensorTimestamp;
     const waiterKey = 'readSensorNonce';
-    this.clearWaiter(waiterKey);
+    this.clearWaiter(
+      waiterKey,
+      'Permintaan Baca Sensor Manual sebelumnya digantikan oleh permintaan baru.',
+    );
 
     await update(ref(this.db, FIREBASE_PATHS.commands), {
       readSensorNonce: nonce,
@@ -271,17 +309,46 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
     });
 
     return new Promise<SensorSnapshot>((resolve, reject) => {
-      const unsub = onValue(ref(this.db, FIREBASE_PATHS.latestSensor), (snap) => {
-        if (!snap.exists()) return;
-        const val = snap.val() as SensorSnapshot;
-        if (val.ackReadSensorNonce === nonce || val.timestamp > prevTimestamp) {
-          this.clearWaiter(waiterKey);
-          resolve(val);
-        }
-      });
+      let settled = false;
+      let unsub: Unsubscribe | undefined;
+
+      const cleanup = () => {
+        this.pendingWaiters.delete(waiterKey);
+        if (unsub) unsub();
+      };
+
+      unsub = onValue(
+        ref(this.db, FIREBASE_PATHS.latestSensor),
+        (snap) => {
+          if (settled || !snap.exists()) return;
+          const val = snap.val() as SensorSnapshot;
+          if (val.ackReadSensorNonce === nonce || val.timestamp > prevTimestamp) {
+            settled = true;
+            const existing = this.pendingWaiters.get(waiterKey);
+            if (existing) clearTimeout(existing.timeoutId);
+            cleanup();
+            resolve(val);
+          }
+        },
+        (err) => {
+          if (settled) return;
+          settled = true;
+          const existing = this.pendingWaiters.get(waiterKey);
+          if (existing) clearTimeout(existing.timeoutId);
+          cleanup();
+          reject(err);
+        },
+      );
+
+      if (settled) {
+        if (unsub) unsub();
+        return;
+      }
 
       const timeoutId = setTimeout(() => {
-        this.clearWaiter(waiterKey);
+        if (settled) return;
+        settled = true;
+        cleanup();
         reject(new Error('Pembacaan sensor manual timeout setelah 10 detik.'));
       }, this.commandTimeoutMs);
 
@@ -294,8 +361,10 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
     requestedBy: string,
   ): Promise<ActuatorReportedState> {
     const prev = { ...this.latestReportedActuators };
-    const waiterKey = Object.keys(patch).sort().join('|') || 'actuator';
-    this.clearWaiter(waiterKey);
+    const domainKeys = resolveDomainKeys(patch);
+    for (const key of domainKeys) {
+      this.clearWaiter(key, 'Perintah sebelumnya digantikan oleh perintah terbaru.');
+    }
 
     await update(ref(this.db, FIREBASE_PATHS.commands), {
       ...patch,
@@ -304,25 +373,55 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
     });
 
     return new Promise<ActuatorReportedState>((resolve, reject) => {
-      const unsub = onValue(ref(this.db, FIREBASE_PATHS.reportedActuators), (snap) => {
-        if (!snap.exists()) return;
-        const rep = { ...FALLBACK_ACTUATORS, ...(snap.val() as Partial<ActuatorReportedState>) };
-        this.latestReportedActuators = rep;
+      let settled = false;
+      let unsub: Unsubscribe | undefined;
 
-        const shredderOk = patch.shredder === undefined || rep.shredder === patch.shredder;
-        const modeOk = patch.mixerMode === undefined || rep.mixerMode === patch.mixerMode;
-        const manualOk =
-          patch.mixerManualRun === undefined ||
-          (rep.mixerMode === 'MANUAL' && rep.mixerRunning === patch.mixerManualRun);
-
-        if (shredderOk && modeOk && manualOk) {
-          this.clearWaiter(waiterKey);
-          resolve(rep);
+      const cleanup = () => {
+        for (const k of domainKeys) {
+          const w = this.pendingWaiters.get(k);
+          if (w) clearTimeout(w.timeoutId);
+          this.pendingWaiters.delete(k);
         }
-      });
+        if (unsub) unsub();
+      };
+
+      unsub = onValue(
+        ref(this.db, FIREBASE_PATHS.reportedActuators),
+        (snap) => {
+          if (settled || !snap.exists()) return;
+          const rep = { ...FALLBACK_ACTUATORS, ...(snap.val() as Partial<ActuatorReportedState>) };
+          this.latestReportedActuators = rep;
+
+          const shredderOk = patch.shredder === undefined || rep.shredder === patch.shredder;
+          const modeOk = patch.mixerMode === undefined || rep.mixerMode === patch.mixerMode;
+          const manualOk =
+            patch.mixerManualRun === undefined ||
+            patch.mixerMode === 'AUTO' ||
+            (rep.mixerMode === 'MANUAL' && rep.mixerRunning === patch.mixerManualRun);
+
+          if (shredderOk && modeOk && manualOk) {
+            settled = true;
+            cleanup();
+            resolve(rep);
+          }
+        },
+        (err) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(err);
+        },
+      );
+
+      if (settled) {
+        if (unsub) unsub();
+        return;
+      }
 
       const timeoutId = setTimeout(() => {
-        this.clearWaiter(waiterKey);
+        if (settled) return;
+        settled = true;
+        cleanup();
         const rollbackPayload: Record<string, unknown> = {
           requestedBy,
           requestedAt: serverTimestamp(),
@@ -340,7 +439,10 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
         );
       }, this.commandTimeoutMs);
 
-      this.pendingWaiters.set(waiterKey, { timeoutId, unsub, reject });
+      const waiter: PendingWaiter = { timeoutId, unsub, reject };
+      for (const k of domainKeys) {
+        this.pendingWaiters.set(k, waiter);
+      }
     });
   }
 
@@ -366,14 +468,36 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
   }
 
   async updateConfig(config: SystemConfig): Promise<void> {
-    if (config.phMin >= config.phMax) {
-      throw new Error('pH Minimum harus lebih kecil dari pH Maksimum.');
+    if (
+      !Number.isFinite(config.moistureThreshold) ||
+      config.moistureThreshold < 0 ||
+      config.moistureThreshold > 100
+    ) {
+      throw new Error('Ambang Batas kelembapan harus berada antara 0% hingga 100%.');
     }
-    if (config.tankEmptyDistanceCm <= config.tankFullDistanceCm) {
+    if (
+      !Number.isFinite(config.phMin) ||
+      !Number.isFinite(config.phMax) ||
+      config.phMin < 0 ||
+      config.phMax > 14 ||
+      config.phMin >= config.phMax
+    ) {
+      throw new Error('Rentang pH harus berada antara 0 hingga 14 dengan pH Minimum < pH Maksimum.');
+    }
+    if (!Number.isFinite(config.tankFullDistanceCm) || config.tankFullDistanceCm < 0) {
+      throw new Error('Jarak tangki penuh (blind zone) tidak boleh negatif.');
+    }
+    if (
+      !Number.isFinite(config.tankEmptyDistanceCm) ||
+      config.tankEmptyDistanceCm <= config.tankFullDistanceCm
+    ) {
       throw new Error('Jarak tangki kosong harus lebih besar dari jarak tangki penuh (blind zone).');
     }
-    if (config.tankCapacityLiters <= 0) {
+    if (!Number.isFinite(config.tankCapacityLiters) || config.tankCapacityLiters <= 0) {
       throw new Error('Kapasitas tangki harus lebih dari 0 liter.');
+    }
+    if (!Number.isFinite(config.staleTimeoutSec) || config.staleTimeoutSec < 10) {
+      throw new Error('Batas timeout offline/usang minimal 10 detik.');
     }
     await set(ref(this.db, FIREBASE_PATHS.config), config);
   }
@@ -443,6 +567,9 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
       throw new Error('Batch Produksi tidak ditemukan.');
     }
     const existing = snap.val() as Batch;
+    if (input.actualHarvestDate < existing.startDate) {
+      throw new Error('Tanggal panen aktual tidak boleh lebih awal dari tanggal mulai batch.');
+    }
     const notes = Array.isArray(existing.notes) ? [...existing.notes] : [];
     if (input.harvestNote && input.harvestNote.trim()) {
       notes.push({

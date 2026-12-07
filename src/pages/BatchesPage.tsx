@@ -43,7 +43,9 @@ export function BatchesPage() {
     try {
       await repository.addBatchNote(batchId, authorName, text);
     } catch (err) {
-      setFeedbackError(err instanceof Error ? err.message : 'Gagal menambah Catatan Batch.');
+      const msg = err instanceof Error ? err.message : 'Gagal menambah Catatan Batch.';
+      setFeedbackError(msg);
+      throw err;
     }
   };
 
@@ -81,7 +83,7 @@ export function BatchesPage() {
             {activeCount} Batch Aktif
           </span>
           <span className="rounded-full border border-surface-border bg-surface-canvas px-3.5 py-1.5 text-slate-700">
-            {archivedBatches.length} Arsip Panen
+            {archivedBatches.length} Arsip Batch
           </span>
         </div>
       </header>

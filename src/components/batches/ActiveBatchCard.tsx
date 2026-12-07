@@ -1,5 +1,5 @@
 import { Droplet, Leaf, Lock, Plus } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { Batch, BatchType } from '../../types/monitoring';
 
 export interface ActiveBatchCardProps {
@@ -40,6 +40,10 @@ export function ActiveBatchCard({
 }: ActiveBatchCardProps) {
   const [noteText, setNoteText] = useState('');
   const [savingNote, setSavingNote] = useState(false);
+
+  useEffect(() => {
+    setNoteText('');
+  }, [batch?.id]);
 
   const isSolid = type === 'solid';
   const label = isSolid ? 'Pupuk Padat' : 'Pupuk Cair';
@@ -94,6 +98,8 @@ export function ActiveBatchCard({
     try {
       await onAddNote(batch.id, noteText.trim());
       setNoteText('');
+    } catch {
+      // Preserve typed text so the operator can retry after an error.
     } finally {
       setSavingNote(false);
     }

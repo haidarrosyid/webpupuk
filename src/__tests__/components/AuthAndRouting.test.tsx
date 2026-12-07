@@ -56,9 +56,19 @@ function renderWithApp(initialPath: string, repo?: MonitoringRepository) {
 }
 
 describe('Auth, RBAC Routing, and AppShell', () => {
-  it('redirects unauthenticated users from / or /batches to /login', async () => {
-    const { repo } = renderWithApp('/batches');
+  it('redirects unauthenticated users from / or /batches to /login without subscribing to telemetry paths (Critical #3)', async () => {
+    const repo = new MockMonitoringRepository({
+      storage: createMemoryStorage(),
+      commandAckDelayMs: 10,
+      heartbeatIntervalMs: 0,
+    });
+    const deviceSpy = vi.spyOn(repo, 'subscribeDeviceStatus');
+    const usersSpy = vi.spyOn(repo, 'subscribeUsers');
+
+    renderWithApp('/batches', repo);
     expect(await screen.findByText(/Masuk ke Akun TPST/i)).toBeInTheDocument();
+    expect(deviceSpy).not.toHaveBeenCalled();
+    expect(usersSpy).not.toHaveBeenCalled();
     repo.dispose();
   });
 
@@ -79,12 +89,13 @@ describe('Auth, RBAC Routing, and AppShell', () => {
     repo.dispose();
   });
 
-  it('redirects operator navigating directly to /settings back to /', async () => {
+  it('redirects operator navigating directly to /settings back to / and never subscribes to /users (Critical #3)', async () => {
     const repo = new MockMonitoringRepository({
       storage: createMemoryStorage(),
       commandAckDelayMs: 10,
       heartbeatIntervalMs: 0,
     });
+    const usersSpy = vi.spyOn(repo, 'subscribeUsers');
     await repo.login('operator@tpst.id', 'operator123');
 
     renderWithApp('/settings', repo);
@@ -93,6 +104,7 @@ describe('Auth, RBAC Routing, and AppShell', () => {
       expect(screen.queryByRole('heading', { name: /Pengaturan Sistem/i })).not.toBeInTheDocument();
     });
     expect(screen.getByText(/MODE SIMULASI AKTIF/i)).toBeInTheDocument();
+    expect(usersSpy).not.toHaveBeenCalled();
     repo.dispose();
   });
 

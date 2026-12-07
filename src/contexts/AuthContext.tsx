@@ -111,6 +111,9 @@ export function AuthProvider({
         throw new Error('Konfigurasi VITE_FIREBASE_* belum lengkap di file .env.');
       }
 
+      // Initialize replacement repository first so a factory failure never leaves a disposed repo active.
+      const nextRepo = repositoryFactory(targetMode, env);
+
       const currentRepo = repoRef.current;
       try {
         await currentRepo.logout();
@@ -120,7 +123,6 @@ export function AuthProvider({
       currentRepo.dispose();
 
       saveRuntimeDataSourceMode(targetMode, env);
-      const nextRepo = repositoryFactory(targetMode, env);
       setUser(null);
       setAuthLoading(true);
       setDataSourceMode(targetMode);

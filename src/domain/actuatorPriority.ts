@@ -30,8 +30,10 @@ export function resolveActuatorCapabilities(
       canControlMixer: false,
       canTriggerManualRead: !connectivity.isOffline,
       canTriggerEmergencyStop: true,
-      canResetEmergencyStop: true,
-      lockReason: 'Emergency Stop aktif: seluruh kontrol manual dikunci hingga di-reset.',
+      canResetEmergencyStop: !connectivity.isOffline,
+      lockReason: connectivity.isOffline
+        ? 'Emergency Stop aktif & Perangkat Offline: hubungi panel alat, reset tersedia setelah perangkat kembali online.'
+        : 'Emergency Stop aktif: seluruh kontrol manual dikunci hingga di-reset.',
     };
   }
 

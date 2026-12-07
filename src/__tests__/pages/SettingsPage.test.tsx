@@ -149,7 +149,7 @@ describe('SettingsPage', () => {
     const user = userEvent.setup();
     const { repo } = await renderSettings();
 
-    await user.click(await screen.findByRole('button', { name: /\+ Tambah Akun/i }));
+    await user.click(await screen.findByRole('button', { name: /Tambah Akun/i }));
     await user.type(screen.getByLabelText(/Nama Lengkap/i), 'Operator Lapangan 2');
     await user.type(screen.getByLabelText(/Email Akun/i), 'operator2@tpst.id');
     await user.click(screen.getByRole('button', { name: /Simpan Akun/i }));

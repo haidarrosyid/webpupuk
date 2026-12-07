@@ -139,6 +139,39 @@ describe('FirebaseMonitoringRepository', () => {
     repo.dispose();
   });
 
+  it('acknowledges returning Motor Pengaduk from MANUAL to AUTO without timing out (Critical #1)', async () => {
+    dbMocks.onValue.mockImplementation((_refObj: unknown, cb: (snap: unknown) => void) => {
+      cb({
+        exists: () => true,
+        val: () => ({
+          shredder: false,
+          waterPump: false,
+          mixerMode: 'AUTO',
+          mixerRunning: true,
+          mixerTimerRemainingSec: 250,
+          dosingPhUp: false,
+          dosingPhDown: false,
+          emergencyStop: false,
+          updatedAt: Date.now(),
+        }),
+      });
+      return vi.fn();
+    });
+
+    const repo = new FirebaseMonitoringRepository(mockAuth, mockDb, 10_000);
+    const res = await repo.sendActuatorCommand(
+      { mixerMode: 'AUTO', mixerManualRun: false },
+      'uid_op',
+    );
+    expect(res.mixerMode).toBe('AUTO');
+
+    // Advancing past 10s must NOT trigger phantom rollback after synchronous ack (Important #2)
+    const callsAfterAck = dbMocks.update.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(11_000);
+    expect(dbMocks.update.mock.calls.length).toBe(callsAfterAck);
+    repo.dispose();
+  });
+
   it('queries indexed /sensorLogs by timestamp range with limitToLast(2000) (ADR-0002)', async () => {
     dbMocks.get.mockResolvedValue({
       exists: () => true,

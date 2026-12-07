@@ -28,7 +28,7 @@ export function AlertBannerList({ alerts, lastError, onClearError }: AlertBanner
             type="button"
             aria-label="Tutup pesan error"
             onClick={onClearError}
-            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-red-700 hover:bg-red-100"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-red-700 hover:bg-red-100"
           >
             <X className="h-4 w-4" />
           </button>

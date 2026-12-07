@@ -64,6 +64,16 @@ describe('resolveActuatorCapabilities', () => {
     expect(cap.canResetEmergencyStop).toBe(true);
     expect(cap.canTriggerEmergencyStop).toBe(true);
     expect(cap.lockReason).toContain('Emergency Stop');
+
+    const offlineEstop = resolveActuatorCapabilities(
+      { ...onlineDevice, ready: false },
+      freshSensor,
+      { ...idleActuators, emergencyStop: true },
+      config,
+      NOW,
+    );
+    expect(offlineEstop.canResetEmergencyStop).toBe(false);
+    expect(offlineEstop.canTriggerEmergencyStop).toBe(true);
   });
 
   it('locks manual controls and manual read when Perangkat Offline, but keeps Emergency Stop enabled', () => {

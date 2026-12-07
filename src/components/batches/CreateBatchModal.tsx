@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Batch, BatchType, CreateBatchInput } from '../../types/monitoring';
 
 export interface CreateBatchModalProps {
@@ -46,8 +46,12 @@ export function CreateBatchModal({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const prevOpenRef = useRef(false);
+
   useEffect(() => {
-    if (!open) return;
+    const justOpened = open && !prevOpenRef.current;
+    prevOpenRef.current = open;
+    if (!justOpened) return;
     const now = Date.now();
     setCode(suggestBatchCode(type, existingBatches));
     setStartDateStr(toDateInputValue(now));
@@ -56,6 +60,15 @@ export function CreateBatchModal({
     setInputAmount('');
     setError(null);
   }, [open, type, existingBatches, defaultDurationDays]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, submitting, onClose]);
 
   if (!open) return null;
 
@@ -120,7 +133,7 @@ export function CreateBatchModal({
             type="button"
             aria-label="Tutup modal"
             onClick={onClose}
-            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
           >
             <X className="h-4 w-4" />
           </button>

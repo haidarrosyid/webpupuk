@@ -121,7 +121,7 @@ export function SharedMixerPanel({
             type="button"
             disabled={!capabilities.canControlMixer || mixerPending}
             onClick={() => onChangeMode('AUTO')}
-            className={`min-h-[40px] rounded-lg px-4 py-1.5 text-xs font-bold transition-colors ${
+            className={`min-h-[44px] rounded-lg px-4 py-1.5 text-xs font-bold transition-colors ${
               actuators.mixerMode === 'AUTO'
                 ? 'bg-brand-700 text-white shadow-sm'
                 : 'text-slate-700 hover:bg-white'
@@ -133,7 +133,7 @@ export function SharedMixerPanel({
             type="button"
             disabled={!capabilities.canControlMixer || mixerPending}
             onClick={() => onChangeMode('MANUAL')}
-            className={`min-h-[40px] rounded-lg px-4 py-1.5 text-xs font-bold transition-colors ${
+            className={`min-h-[44px] rounded-lg px-4 py-1.5 text-xs font-bold transition-colors ${
               actuators.mixerMode === 'MANUAL'
                 ? 'bg-amber-700 text-white shadow-sm'
                 : 'text-slate-700 hover:bg-white'

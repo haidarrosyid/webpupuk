@@ -11,6 +11,7 @@ const PAGE_SIZE = 25;
 
 function formatWibTable(ts: number): string {
   return new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
@@ -148,7 +149,7 @@ export function LogTable({ logs, config }: LogTableProps) {
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="min-h-[38px] rounded-lg border border-surface-border bg-white px-3 font-semibold text-slate-700 hover:bg-surface-canvas disabled:opacity-50"
+                className="min-h-[44px] rounded-lg border border-surface-border bg-white px-3.5 font-semibold text-slate-700 hover:bg-surface-canvas disabled:opacity-50"
               >
                 Sebelumnya
               </button>
@@ -156,7 +157,7 @@ export function LogTable({ logs, config }: LogTableProps) {
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="min-h-[38px] rounded-lg border border-surface-border bg-white px-3 font-semibold text-slate-700 hover:bg-surface-canvas disabled:opacity-50"
+                className="min-h-[44px] rounded-lg border border-surface-border bg-white px-3.5 font-semibold text-slate-700 hover:bg-surface-canvas disabled:opacity-50"
               >
                 Berikutnya
               </button>

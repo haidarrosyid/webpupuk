@@ -76,11 +76,13 @@ export function LiquidFertilizerCard({
                 {liquid.ph.toFixed(1)}
               </span>
               <span className="text-xs font-semibold text-hydro-700">
-                {phZone === 'ideal'
-                  ? 'Stabil · Dosing mati'
-                  : phZone === 'acid'
-                    ? 'Asam · Dosing pH UP aktif'
-                    : 'Basa · Dosing pH DOWN aktif'}
+                {actuators.emergencyStop
+                  ? 'Dihentikan (Emergency Stop)'
+                  : phZone === 'ideal'
+                    ? 'Stabil · Dosing mati'
+                    : phZone === 'acid'
+                      ? 'Asam · Dosing pH UP aktif'
+                      : 'Basa · Dosing pH DOWN aktif'}
               </span>
             </div>
 
@@ -94,9 +96,17 @@ export function LiquidFertilizerCard({
                 ▼
               </div>
               <div className="flex h-2.5 overflow-hidden rounded-full">
-                <div className="w-[42%] bg-orange-400" />
-                <div className="w-[16%] bg-emerald-500" />
-                <div className="w-[42%] bg-indigo-400" />
+                <div
+                  className="bg-orange-400"
+                  style={{ width: `${Math.max(0, Math.min(100, (config.phMin / 14) * 100))}%` }}
+                />
+                <div
+                  className="bg-emerald-500"
+                  style={{
+                    width: `${Math.max(0, Math.min(100, ((config.phMax - config.phMin) / 14) * 100))}%`,
+                  }}
+                />
+                <div className="flex-1 bg-indigo-400" />
               </div>
               <div className="mt-1.5 flex justify-between text-[10px] font-semibold text-slate-600">
                 <span>Asam &lt; {config.phMin.toFixed(0)}</span>
@@ -146,7 +156,8 @@ export function LiquidFertilizerCard({
               ~{tank.volumeLiters} L / {config.tankCapacityLiters} L
             </div>
             <div className="mt-0.5 text-[11px] text-slate-600">
-              Jarak permukaan: {liquid.distanceCm.toFixed(1)} cm
+              Jarak permukaan:{' '}
+              {Number.isFinite(liquid.distanceCm) ? `${liquid.distanceCm.toFixed(1)} cm` : '-'}
             </div>
             {!tank.isValidConfig && (
               <div className="mt-1 text-[11px] font-bold text-amber-800">

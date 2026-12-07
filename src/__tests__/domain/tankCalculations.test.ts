@@ -55,6 +55,13 @@ describe('calculateTankLevel', () => {
     });
     expect(zeroCap.isValidConfig).toBe(false);
 
+    const negFull = calculateTankLevel(50, {
+      tankEmptyDistanceCm: 120,
+      tankFullDistanceCm: -5,
+      tankCapacityLiters: 200,
+    });
+    expect(negFull.isValidConfig).toBe(false);
+
     const badDist = calculateTankLevel(Number.NaN, cfg);
     expect(badDist.isValidConfig).toBe(true);
     expect(badDist.levelPercent).toBe(0);

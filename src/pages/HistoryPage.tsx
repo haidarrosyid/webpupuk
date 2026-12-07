@@ -26,11 +26,11 @@ export function HistoryPage() {
   const { batches, config } = useMonitoring();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const initialBatchParam = searchParams.get('batchId') ?? '';
+  const urlBatchId = searchParams.get('batchId') ?? '';
   const [mode, setMode] = useState<HistoryFilterMode>(
-    initialBatchParam || batches.length > 0 ? 'batch' : 'range',
+    urlBatchId || batches.length > 0 ? 'batch' : 'range',
   );
-  const [selectedBatchId, setSelectedBatchId] = useState<string>(initialBatchParam);
+  const [selectedBatchId, setSelectedBatchId] = useState<string>(urlBatchId);
   const [startDateStr, setStartDateStr] = useState<string>(() =>
     toDateInput(Date.now() - 10 * 86_400_000),
   );
@@ -38,6 +38,13 @@ export function HistoryPage() {
   const [logs, setLogs] = useState<SensorLog[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (urlBatchId) {
+      setMode('batch');
+      setSelectedBatchId(urlBatchId);
+    }
+  }, [urlBatchId]);
 
   useEffect(() => {
     if (mode === 'batch' && !selectedBatchId && batches.length > 0) {
@@ -50,11 +57,18 @@ export function HistoryPage() {
     [batches, selectedBatchId],
   );
 
+  const selectedBatchStart = selectedBatch?.startDate ?? null;
+  const selectedBatchEnd = selectedBatch?.actualHarvestDate ?? null;
+  const hasSelectedBatch = Boolean(selectedBatch);
+
   const queryRange = useMemo(() => {
-    if (mode === 'batch' && selectedBatch) {
+    if (mode === 'batch') {
+      if (!hasSelectedBatch || selectedBatchStart === null) {
+        return null;
+      }
       return {
-        startMs: selectedBatch.startDate,
-        endMs: selectedBatch.actualHarvestDate ?? Date.now(),
+        startMs: selectedBatchStart,
+        endMs: selectedBatchEnd ?? Date.now(),
       };
     }
     const startMs = new Date(`${startDateStr}T00:00:00`).getTime();
@@ -63,10 +77,19 @@ export function HistoryPage() {
       startMs: Number.isFinite(startMs) ? startMs : 0,
       endMs: Number.isFinite(endMs) ? endMs : Date.now(),
     };
-  }, [mode, selectedBatch, startDateStr, endDateStr]);
+  }, [mode, hasSelectedBatch, selectedBatchStart, selectedBatchEnd, startDateStr, endDateStr]);
 
   useEffect(() => {
     let active = true;
+    if (!queryRange) {
+      setLogs([]);
+      setLoading(false);
+      setError(null);
+      return () => {
+        active = false;
+      };
+    }
+
     setLoading(true);
     setError(null);
 
@@ -87,12 +110,23 @@ export function HistoryPage() {
     return () => {
       active = false;
     };
-  }, [repository, queryRange.startMs, queryRange.endMs]);
+  }, [repository, queryRange]);
+
+  const handleModeChange = (nextMode: HistoryFilterMode) => {
+    setMode(nextMode);
+    if (nextMode === 'range') {
+      setSearchParams({});
+    } else if (selectedBatchId) {
+      setSearchParams({ batchId: selectedBatchId });
+    }
+  };
 
   const handleSelectBatch = (batchId: string) => {
     setSelectedBatchId(batchId);
     if (batchId) {
       setSearchParams({ batchId });
+    } else {
+      setSearchParams({});
     }
   };
 
@@ -124,7 +158,7 @@ export function HistoryPage() {
         endDateStr={endDateStr}
         totalLogs={logs.length}
         loading={loading}
-        onModeChange={setMode}
+        onModeChange={handleModeChange}
         onSelectBatch={handleSelectBatch}
         onStartDateChange={setStartDateStr}
         onEndDateChange={setEndDateStr}

@@ -142,7 +142,7 @@ export function SolidFertilizerCard({
                     style={{ width: `${pct}%` }}
                   />
                   <span
-                    className="absolute -top-1 h-4.5 w-0.5 bg-[#0F1F16]"
+                    className="absolute -top-1 h-[18px] w-0.5 bg-[#0F1F16]"
                     style={{ left: `${targetPct}%` }}
                     title={`Target ${item.target} mg/kg`}
                   />
@@ -208,7 +208,7 @@ export function SolidFertilizerCard({
         <div
           className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
             actuators.waterPump
-              ? 'border-brand-500/40 bg-brand-50 text-brand-900'
+              ? 'border-brand-500/40 bg-brand-50 text-brand-800'
               : 'border-surface-border bg-surface-canvas text-slate-700'
           }`}
         >

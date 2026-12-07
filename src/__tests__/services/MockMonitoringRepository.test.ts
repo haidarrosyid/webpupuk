@@ -155,10 +155,31 @@ describe('MockMonitoringRepository', () => {
     expect(latestCommands!.emergencyStop).toBe(true);
     expect(latestCommands!.shredder).toBe(false);
 
+    // Timeout with active 5s periodic heartbeat tick must NOT leak unacknowledged shredder=true into actuators (Critical #4)
+    const repoTick = new MockMonitoringRepository({
+      storage: createMemoryStorage(),
+      commandAckDelayMs: 50,
+      commandTimeoutMs: 10_000,
+      heartbeatIntervalMs: 5_000,
+    });
+    let reportedShredder = false;
+    repoTick.subscribeActuators((a) => {
+      reportedShredder = a.shredder;
+    });
+    await repoTick.triggerSimulationScenario('command_timeout');
+    const tickCmd = repoTick.sendActuatorCommand({ shredder: true }, 'uid_operator_01');
+    const tickExpect = expect(tickCmd).rejects.toThrow(/10 detik|timeout/i);
+    await vi.advanceTimersByTimeAsync(5_100);
+    expect(reportedShredder).toBe(false);
+    await vi.advanceTimersByTimeAsync(5_100);
+    await tickExpect;
+    expect(reportedShredder).toBe(false);
+    repoTick.dispose();
+
     repo.dispose();
   });
 
-  it('recovers automatically from corrupted or incomplete localStorage without crashing (Review Focus #3)', async () => {
+  it('recovers automatically from corrupted, partial, or incomplete localStorage without crashing (Review Focus #3)', async () => {
     const badJsonStorage = createMemoryStorage();
     badJsonStorage.setItem(MOCK_STORAGE_KEY, '{broken-json');
 
@@ -167,16 +188,29 @@ describe('MockMonitoringRepository', () => {
     expect(logs1.length).toBeGreaterThan(10);
     repo1.dispose();
 
-    const invalidSchemaStorage = createMemoryStorage();
-    invalidSchemaStorage.setItem(MOCK_STORAGE_KEY, JSON.stringify({ batches: 'invalid' }));
+    const partialNestedStorage = createMemoryStorage();
+    partialNestedStorage.setItem(
+      MOCK_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        device: { ready: true },
+        latestSensor: { solid: {}, liquid: {}, power: {} },
+        actuators: { emergencyStop: false },
+        commands: { emergencyStop: false },
+        config: { moistureThreshold: 50 },
+        batches: [{ id: 'broken' }],
+        sensorLogs: [],
+        users: [{ uid: 'x' }],
+      }),
+    );
 
-    const repo2 = new MockMonitoringRepository({ storage: invalidSchemaStorage });
+    const repo2 = new MockMonitoringRepository({ storage: partialNestedStorage });
     let batches: Batch[] = [];
     repo2.subscribeBatches((b) => {
       batches = b;
     });
     expect(Array.isArray(batches)).toBe(true);
-    expect(batches.length).toBeGreaterThanOrEqual(2);
+    expect(batches.some((b) => b.code === 'PDT-2026-001' && Array.isArray(b.notes))).toBe(true);
 
     await repo2.resetSimulationData();
     expect(batches.some((b) => b.code === 'PDT-2026-001')).toBe(true);

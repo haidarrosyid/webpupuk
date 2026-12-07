@@ -48,7 +48,9 @@ export function evaluateStep(
   config: SystemConfig,
   nowMs: number,
   elapsedSec = 1,
+  options: { applyManualCommands?: boolean } = {},
 ): SimulatorState {
+  const applyManualCommands = options.applyManualCommands ?? true;
   const nextDevice: DeviceStatus = { ...state.device };
   const nextSensor: SensorSnapshot = {
     ...state.latestSensor,
@@ -65,7 +67,7 @@ export function evaluateStep(
     nextActuators.emergencyStop = true;
     nextActuators.shredder = false;
     nextActuators.waterPump = false;
-    nextActuators.mixerMode = nextCommands.mixerMode;
+    nextActuators.mixerMode = applyManualCommands ? nextCommands.mixerMode : state.actuators.mixerMode;
     nextActuators.mixerRunning = false;
     nextActuators.mixerTimerRemainingSec = 0;
     nextActuators.dosingPhUp = false;
@@ -73,14 +75,18 @@ export function evaluateStep(
     nextActuators.updatedAt = nowMs;
   } else {
     nextActuators.emergencyStop = false;
-    nextActuators.shredder = nextCommands.shredder;
+    nextActuators.shredder = applyManualCommands ? nextCommands.shredder : state.actuators.shredder;
     nextActuators.waterPump = nextSensor.solid.moisture < config.moistureThreshold;
     nextActuators.dosingPhUp = currentPhZone === 'acid';
     nextActuators.dosingPhDown = currentPhZone === 'alkaline';
-    nextActuators.mixerMode = nextCommands.mixerMode;
+    nextActuators.mixerMode = applyManualCommands
+      ? nextCommands.mixerMode
+      : state.actuators.mixerMode;
 
     if (nextActuators.mixerMode === 'MANUAL') {
-      nextActuators.mixerRunning = nextCommands.mixerManualRun;
+      nextActuators.mixerRunning = applyManualCommands
+        ? nextCommands.mixerManualRun
+        : state.actuators.mixerRunning;
       nextActuators.mixerTimerRemainingSec = 0;
     } else {
       const enteredIdealFromOutside = state.prevPhZone !== 'ideal' && currentPhZone === 'ideal';

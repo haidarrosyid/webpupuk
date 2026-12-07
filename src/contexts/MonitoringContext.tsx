@@ -93,6 +93,19 @@ export function MonitoringProvider({ children }: { children: ReactNode }) {
   const [lastError, setLastError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!user) {
+      setDevice(INITIAL_DEVICE);
+      setLatestSensor(INITIAL_SENSOR);
+      setActuators(INITIAL_ACTUATORS);
+      setCommands(INITIAL_COMMANDS);
+      setConfig(DEFAULT_SYSTEM_CONFIG);
+      setBatches([]);
+      setUsers([]);
+      setPendingFields({});
+      setLastError(null);
+      return;
+    }
+
     const unsubs = [
       repository.subscribeDeviceStatus(setDevice),
       repository.subscribeLatestSensor(setLatestSensor),
@@ -100,13 +113,18 @@ export function MonitoringProvider({ children }: { children: ReactNode }) {
       repository.subscribeCommands(setCommands),
       repository.subscribeConfig(setConfig),
       repository.subscribeBatches(setBatches),
-      repository.subscribeUsers(setUsers),
     ];
+
+    if (user.role === 'admin') {
+      unsubs.push(repository.subscribeUsers(setUsers));
+    } else {
+      setUsers([]);
+    }
 
     return () => {
       unsubs.forEach((fn) => fn());
     };
-  }, [repository]);
+  }, [repository, user?.uid, user?.role]);
 
   useEffect(() => {
     const id = setInterval(() => {

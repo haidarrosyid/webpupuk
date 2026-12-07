@@ -52,7 +52,7 @@ export function OperatorGuideModal({ open, onClose }: OperatorGuideModalProps) {
         </div>
 
         <div className="mt-5 space-y-3.5 text-sm leading-relaxed">
-          <section className="rounded-xl border border-brand-200 bg-brand-50/70 p-4">
+          <section className="rounded-xl border border-brand-500/30 bg-brand-50/70 p-4">
             <h3 className="font-bold text-brand-800">1. Arti Warna Status Perangkat dan Sensor</h3>
             <p className="mt-1 text-slate-700">
               <strong>Hijau (ESP32 READY):</strong> perangkat online dan siap menerima perintah.{' '}

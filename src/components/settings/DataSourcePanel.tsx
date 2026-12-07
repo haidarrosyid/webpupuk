@@ -4,7 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { ConfirmModal } from '../common/ConfirmModal';
 
-export function DataSourcePanel() {
+export interface DataSourcePanelProps {
+  sectionNumber?: number;
+}
+
+export function DataSourcePanel({ sectionNumber = 3 }: DataSourcePanelProps) {
   const {
     dataSourceMode,
     isProductionLocked,
@@ -47,7 +51,7 @@ export function DataSourcePanel() {
       <div className="flex items-center gap-2">
         <Database className="h-4 w-4 text-brand-700" />
         <h2 className="text-base font-extrabold text-[#0F1F16]">
-          3. Sumber Data Adapter (Mock &lt;-&gt; Firebase Live)
+          {sectionNumber}. Sumber Data Adapter (Mock &lt;-&gt; Firebase Live)
         </h2>
       </div>
 
@@ -55,7 +59,7 @@ export function DataSourcePanel() {
         className={`mt-4 rounded-xl border p-3.5 text-xs ${
           dataSourceMode === 'mock'
             ? 'border-amber-300 bg-amber-50 text-amber-950'
-            : 'border-brand-500/40 bg-brand-50 text-brand-900'
+            : 'border-brand-500/40 bg-brand-50 text-brand-800'
         }`}
       >
         <div className="font-extrabold">

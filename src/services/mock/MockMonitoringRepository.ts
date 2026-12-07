@@ -52,32 +52,111 @@ function toPublicUser(user: StoredMockUser): UserProfile {
   };
 }
 
+function isFiniteNum(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
 function isValidPersistedState(raw: unknown): raw is MockPersistedState {
   if (!raw || typeof raw !== 'object') return false;
-  const candidate = raw as Partial<MockPersistedState>;
-  return (
-    typeof candidate.version === 'number' &&
-    Boolean(candidate.device && typeof candidate.device.ready === 'boolean') &&
-    Boolean(
-      candidate.latestSensor &&
-        candidate.latestSensor.solid &&
-        candidate.latestSensor.liquid &&
-        candidate.latestSensor.power,
-    ) &&
-    Boolean(candidate.actuators && typeof candidate.actuators.emergencyStop === 'boolean') &&
-    Boolean(candidate.commands && typeof candidate.commands.emergencyStop === 'boolean') &&
-    Boolean(candidate.config && typeof candidate.config.moistureThreshold === 'number') &&
-    Array.isArray(candidate.batches) &&
-    Array.isArray(candidate.sensorLogs) &&
-    Array.isArray(candidate.users) &&
-    candidate.users.length > 0
+  const c = raw as Partial<MockPersistedState>;
+  if (typeof c.version !== 'number') return false;
+  if (
+    !c.device ||
+    typeof c.device.ready !== 'boolean' ||
+    !isFiniteNum(c.device.lastHeartbeat) ||
+    typeof c.device.rtcTime !== 'string'
+  ) {
+    return false;
+  }
+  if (
+    !c.latestSensor ||
+    !isFiniteNum(c.latestSensor.timestamp) ||
+    !c.latestSensor.solid ||
+    !isFiniteNum(c.latestSensor.solid.nitrogen) ||
+    !isFiniteNum(c.latestSensor.solid.phosphorus) ||
+    !isFiniteNum(c.latestSensor.solid.potassium) ||
+    !isFiniteNum(c.latestSensor.solid.temperature) ||
+    !isFiniteNum(c.latestSensor.solid.moisture) ||
+    !c.latestSensor.liquid ||
+    !isFiniteNum(c.latestSensor.liquid.ph) ||
+    !isFiniteNum(c.latestSensor.liquid.tds) ||
+    !isFiniteNum(c.latestSensor.liquid.distanceCm) ||
+    !c.latestSensor.power ||
+    !isFiniteNum(c.latestSensor.power.voltageV) ||
+    !isFiniteNum(c.latestSensor.power.currentA) ||
+    !isFiniteNum(c.latestSensor.power.powerW) ||
+    !isFiniteNum(c.latestSensor.power.energyKwh)
+  ) {
+    return false;
+  }
+  if (
+    !c.actuators ||
+    typeof c.actuators.emergencyStop !== 'boolean' ||
+    typeof c.actuators.shredder !== 'boolean' ||
+    typeof c.actuators.mixerRunning !== 'boolean' ||
+    !isFiniteNum(c.actuators.mixerTimerRemainingSec)
+  ) {
+    return false;
+  }
+  if (!c.commands || typeof c.commands.emergencyStop !== 'boolean') {
+    return false;
+  }
+  if (
+    !c.config ||
+    !isFiniteNum(c.config.moistureThreshold) ||
+    !isFiniteNum(c.config.phMin) ||
+    !isFiniteNum(c.config.phMax) ||
+    !isFiniteNum(c.config.tankEmptyDistanceCm) ||
+    !isFiniteNum(c.config.tankFullDistanceCm) ||
+    !isFiniteNum(c.config.tankCapacityLiters) ||
+    !isFiniteNum(c.config.staleTimeoutSec)
+  ) {
+    return false;
+  }
+  if (!Array.isArray(c.batches) || !Array.isArray(c.sensorLogs) || !Array.isArray(c.users)) {
+    return false;
+  }
+  if (c.users.length === 0) return false;
+
+  const batchesValid = c.batches.every(
+    (b) =>
+      Boolean(b) &&
+      typeof b.id === 'string' &&
+      typeof b.code === 'string' &&
+      (b.type === 'solid' || b.type === 'liquid') &&
+      (b.status === 'active' || b.status === 'harvested' || b.status === 'cancelled') &&
+      isFiniteNum(b.startDate) &&
+      isFiniteNum(b.targetHarvestDate) &&
+      isFiniteNum(b.inputAmount) &&
+      Array.isArray(b.notes),
   );
+  if (!batchesValid) return false;
+
+  const usersValid = c.users.every(
+    (u) =>
+      Boolean(u) &&
+      typeof u.uid === 'string' &&
+      typeof u.name === 'string' &&
+      typeof u.email === 'string' &&
+      (u.role === 'admin' || u.role === 'operator') &&
+      typeof u.active === 'boolean' &&
+      typeof u.password === 'string',
+  );
+  return usersValid;
+}
+
+function resolveCommandDomainKeys(patch: ActuatorCommandPatch): string[] {
+  const keys: string[] = [];
+  if (patch.shredder !== undefined) keys.push('shredder');
+  if (patch.mixerMode !== undefined || patch.mixerManualRun !== undefined) keys.push('mixer');
+  return keys.length > 0 ? keys : ['actuator'];
 }
 
 export class MockMonitoringRepository implements MonitoringRepository {
   private storage: Storage | null;
   private commandAckDelayMs: number;
   private commandTimeoutMs: number;
+  private heartbeatIntervalMs: number;
   private state: MockPersistedState;
   private disposed = false;
 
@@ -104,11 +183,19 @@ export class MockMonitoringRepository implements MonitoringRepository {
 
     this.commandAckDelayMs = options.commandAckDelayMs ?? 350;
     this.commandTimeoutMs = options.commandTimeoutMs ?? 10_000;
+    this.heartbeatIntervalMs = options.heartbeatIntervalMs ?? 5_000;
     this.state = this.loadState();
 
-    const intervalMs = options.heartbeatIntervalMs ?? 5_000;
-    if (intervalMs > 0) {
-      this.tickIntervalId = setInterval(() => this.handlePeriodicTick(intervalMs / 1000), intervalMs);
+    this.ensureTickRunning();
+  }
+
+  private ensureTickRunning(): void {
+    this.disposed = false;
+    if (this.heartbeatIntervalMs > 0 && this.tickIntervalId === null) {
+      this.tickIntervalId = setInterval(
+        () => this.handlePeriodicTick(this.heartbeatIntervalMs / 1000),
+        this.heartbeatIntervalMs,
+      );
     }
   }
 
@@ -162,7 +249,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
     this.authListeners.forEach((cb) => cb(user));
   }
 
-  private emitAll(): void {
+  private emitTelemetry(): void {
     this.deviceListeners.forEach((cb) => cb({ ...this.state.device }));
     this.sensorListeners.forEach((cb) =>
       cb({
@@ -174,11 +261,27 @@ export class MockMonitoringRepository implements MonitoringRepository {
     );
     this.actuatorListeners.forEach((cb) => cb({ ...this.state.actuators }));
     this.commandListeners.forEach((cb) => cb({ ...this.state.commands }));
+  }
+
+  private emitConfig(): void {
     this.configListeners.forEach((cb) => cb({ ...this.state.config }));
+  }
+
+  private emitBatches(): void {
     this.batchListeners.forEach((cb) =>
       cb(this.state.batches.map((b) => ({ ...b, notes: [...b.notes] }))),
     );
+  }
+
+  private emitUsers(): void {
     this.userListeners.forEach((cb) => cb(this.state.users.map(toPublicUser)));
+  }
+
+  private emitAll(): void {
+    this.emitTelemetry();
+    this.emitConfig();
+    this.emitBatches();
+    this.emitUsers();
   }
 
   private toSimState(): SimulatorState {
@@ -231,13 +334,21 @@ export class MockMonitoringRepository implements MonitoringRepository {
     this.state.device.lastHeartbeat = now;
     this.state.device.rtcTime = formatRtcWib(now);
 
-    const next = evaluateStep(this.toSimState(), this.state.config, now, elapsedSec);
+    const hasPendingActuator =
+      this.pendingCommands.has('shredder') ||
+      this.pendingCommands.has('mixer') ||
+      this.pendingCommands.has('actuator');
+    const applyManualCommands = !this.state.simulateCommandTimeout && !hasPendingActuator;
+
+    const next = evaluateStep(this.toSimState(), this.state.config, now, elapsedSec, {
+      applyManualCommands,
+    });
     this.applySimState(next);
     this.saveState();
-    this.emitAll();
+    this.emitTelemetry();
   }
 
-  private cancelPendingCommand(key: string, reason?: string): void {
+  private cancelPendingCommand(key: string, reason: string): void {
     const handle = this.pendingCommands.get(key);
     if (!handle) return;
     clearTimeout(handle.timeoutId);
@@ -245,9 +356,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
       clearTimeout(handle.ackId);
     }
     this.pendingCommands.delete(key);
-    if (reason) {
-      handle.reject(new Error(reason));
-    }
+    handle.reject(new Error(reason));
   }
 
   private cancelAllPendingCommands(reason: string): void {
@@ -279,6 +388,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
   }
 
   subscribeAuth(callback: (user: UserProfile | null) => void): Unsubscribe {
+    this.ensureTickRunning();
     this.authListeners.add(callback);
     callback(this.getCurrentUser());
     return () => {
@@ -287,6 +397,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
   }
 
   subscribeDeviceStatus(callback: (status: DeviceStatus) => void): Unsubscribe {
+    this.ensureTickRunning();
     this.deviceListeners.add(callback);
     callback({ ...this.state.device });
     return () => {
@@ -360,11 +471,14 @@ export class MockMonitoringRepository implements MonitoringRepository {
       requestedAt: nonce,
     };
     this.saveState();
-    this.emitAll();
+    this.emitTelemetry();
 
     return new Promise<SensorSnapshot>((resolve, reject) => {
       const timerKey = 'readSensorNonce';
-      this.cancelPendingCommand(timerKey);
+      this.cancelPendingCommand(
+        timerKey,
+        'Permintaan Baca Sensor Manual sebelumnya digantikan oleh permintaan baru.',
+      );
 
       const timeoutId = setTimeout(() => {
         this.pendingCommands.delete(timerKey);
@@ -395,7 +509,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
           this.applySimState(sim);
           this.appendCurrentLog('manual', now);
           this.saveState();
-          this.emitAll();
+          this.emitTelemetry();
           resolve({ ...this.state.latestSensor });
         }, this.commandAckDelayMs);
       }
@@ -430,16 +544,19 @@ export class MockMonitoringRepository implements MonitoringRepository {
       requestedAt: now,
     };
     this.saveState();
-    this.emitAll();
+    this.emitTelemetry();
 
-    const timerKey = Object.keys(patch).sort().join('|') || 'actuator';
+    const domainKeys = resolveCommandDomainKeys(patch);
 
     return new Promise<ActuatorReportedState>((resolve, reject) => {
-      this.cancelPendingCommand(timerKey);
+      for (const k of domainKeys) {
+        this.cancelPendingCommand(k, 'Perintah sebelumnya digantikan oleh perintah terbaru.');
+      }
 
       const timeoutId = setTimeout(() => {
-        this.pendingCommands.delete(timerKey);
-        // Only rollback if Emergency Stop was NOT activated in the meantime.
+        for (const k of domainKeys) {
+          this.pendingCommands.delete(k);
+        }
         if (!this.state.commands.emergencyStop) {
           this.state.commands = {
             ...this.state.commands,
@@ -451,7 +568,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
             requestedAt: Date.now(),
           };
           this.saveState();
-          this.emitAll();
+          this.emitTelemetry();
         }
         reject(
           new Error(
@@ -464,7 +581,9 @@ export class MockMonitoringRepository implements MonitoringRepository {
       if (!this.state.simulateCommandTimeout) {
         handle.ackId = setTimeout(() => {
           clearTimeout(timeoutId);
-          this.pendingCommands.delete(timerKey);
+          for (const k of domainKeys) {
+            this.pendingCommands.delete(k);
+          }
           const ackNow = Date.now();
           this.state.device.lastHeartbeat = ackNow;
           this.state.device.rtcTime = formatRtcWib(ackNow);
@@ -472,12 +591,14 @@ export class MockMonitoringRepository implements MonitoringRepository {
           this.applySimState(sim);
           this.appendCurrentLog('auto', ackNow);
           this.saveState();
-          this.emitAll();
+          this.emitTelemetry();
           resolve({ ...this.state.actuators });
         }, this.commandAckDelayMs);
       }
 
-      this.pendingCommands.set(timerKey, handle);
+      for (const k of domainKeys) {
+        this.pendingCommands.set(k, handle);
+      }
     });
   }
 
@@ -496,7 +617,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
     this.applySimState(sim);
     this.appendCurrentLog('auto', now);
     this.saveState();
-    this.emitAll();
+    this.emitTelemetry();
   }
 
   async resetEmergencyStop(requestedBy: string): Promise<void> {
@@ -512,28 +633,35 @@ export class MockMonitoringRepository implements MonitoringRepository {
     const sim = evaluateStep(this.toSimState(), this.state.config, now, 0);
     this.applySimState(sim);
     this.saveState();
-    this.emitAll();
+    this.emitTelemetry();
   }
 
   async updateConfig(config: SystemConfig): Promise<void> {
-    if (config.phMin >= config.phMax) {
-      throw new Error('pH Minimum harus lebih kecil dari pH Maksimum.');
+    if (!isFiniteNum(config.moistureThreshold) || config.moistureThreshold < 0 || config.moistureThreshold > 100) {
+      throw new Error('Ambang Batas kelembapan harus berada antara 0% hingga 100%.');
     }
-    if (config.tankEmptyDistanceCm <= config.tankFullDistanceCm) {
+    if (!isFiniteNum(config.phMin) || !isFiniteNum(config.phMax) || config.phMin < 0 || config.phMax > 14 || config.phMin >= config.phMax) {
+      throw new Error('Rentang pH harus berada antara 0 hingga 14 dengan pH Minimum < pH Maksimum.');
+    }
+    if (!isFiniteNum(config.tankFullDistanceCm) || config.tankFullDistanceCm < 0) {
+      throw new Error('Jarak tangki penuh (blind zone) tidak boleh negatif.');
+    }
+    if (!isFiniteNum(config.tankEmptyDistanceCm) || config.tankEmptyDistanceCm <= config.tankFullDistanceCm) {
       throw new Error('Jarak tangki kosong harus lebih besar dari jarak tangki penuh (blind zone).');
     }
-    if (config.tankCapacityLiters <= 0) {
+    if (!isFiniteNum(config.tankCapacityLiters) || config.tankCapacityLiters <= 0) {
       throw new Error('Kapasitas tangki harus lebih dari 0 liter.');
     }
-    if (config.moistureThreshold < 0 || config.moistureThreshold > 100) {
-      throw new Error('Ambang Batas kelembapan harus berada antara 0% hingga 100%.');
+    if (!isFiniteNum(config.staleTimeoutSec) || config.staleTimeoutSec < 10) {
+      throw new Error('Batas timeout offline/usang minimal 10 detik.');
     }
 
     this.state.config = { ...config };
     const sim = evaluateStep(this.toSimState(), this.state.config, Date.now(), 0);
     this.applySimState(sim);
     this.saveState();
-    this.emitAll();
+    this.emitConfig();
+    this.emitTelemetry();
   }
 
   async createBatch(input: CreateBatchInput): Promise<Batch> {
@@ -571,7 +699,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
     };
     this.state.batches = [batch, ...this.state.batches];
     this.saveState();
-    this.emitAll();
+    this.emitBatches();
     return { ...batch, notes: [] };
   }
 
@@ -599,7 +727,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
     };
     this.state.batches[idx] = updated;
     this.saveState();
-    this.emitAll();
+    this.emitBatches();
     return { ...updated, notes: [...updated.notes] };
   }
 
@@ -612,6 +740,9 @@ export class MockMonitoringRepository implements MonitoringRepository {
       throw new Error('Batch Produksi tidak ditemukan.');
     }
     const target = this.state.batches[idx];
+    if (input.actualHarvestDate < target.startDate) {
+      throw new Error('Tanggal panen aktual tidak boleh lebih awal dari tanggal mulai batch.');
+    }
     const notes = [...target.notes];
     if (input.harvestNote && input.harvestNote.trim()) {
       notes.push({
@@ -630,7 +761,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
     };
     this.state.batches[idx] = updated;
     this.saveState();
-    this.emitAll();
+    this.emitBatches();
     return { ...updated, notes: [...updated.notes] };
   }
 
@@ -658,7 +789,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
     };
     this.state.batches[idx] = updated;
     this.saveState();
-    this.emitAll();
+    this.emitBatches();
     return { ...updated, notes: [...updated.notes] };
   }
 
@@ -692,7 +823,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
       };
       this.state.users[existingIdx] = updated;
       this.saveState();
-      this.emitAll();
+      this.emitUsers();
       return toPublicUser(updated);
     }
 
@@ -706,7 +837,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
     };
     this.state.users.push(created);
     this.saveState();
-    this.emitAll();
+    this.emitUsers();
     return toPublicUser(created);
   }
 
@@ -717,7 +848,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
     }
     this.state.users[idx] = { ...this.state.users[idx], active };
     this.saveState();
-    this.emitAll();
+    this.emitUsers();
     if (!active && this.state.currentUserUid === uid) {
       this.emitAuth();
     }
@@ -738,7 +869,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
       this.appendCurrentLog('auto', now);
     }
     this.saveState();
-    this.emitAll();
+    this.emitTelemetry();
   }
 
   async resetSimulationData(): Promise<void> {

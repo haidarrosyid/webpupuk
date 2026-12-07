@@ -35,12 +35,13 @@ export function SettingsPage() {
             onTriggerScenario={(scenario) => repository.triggerSimulationScenario!(scenario)}
           />
         ) : (
-          <DataSourcePanel />
+          <DataSourcePanel sectionNumber={2} />
         )}
 
-        {showSimulator && <DataSourcePanel />}
+        {showSimulator && <DataSourcePanel sectionNumber={3} />}
 
         <UserManagementPanel
+          sectionNumber={showSimulator ? 4 : 3}
           users={users}
           currentUserUid={user?.uid ?? null}
           dataSourceMode={dataSourceMode}

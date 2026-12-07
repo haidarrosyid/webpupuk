@@ -30,7 +30,16 @@ export function HarvestModal({ batch, author, onSubmit, onClose }: HarvestModalP
     setDateStr(toDateInputValue(Date.now()));
     setNote('');
     setError(null);
-  }, [batch]);
+  }, [batch?.id]);
+
+  useEffect(() => {
+    if (!batch) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [batch, submitting, onClose]);
 
   if (!batch) return null;
 
@@ -44,12 +53,17 @@ export function HarvestModal({ batch, author, onSubmit, onClose }: HarvestModalP
       return;
     }
 
-    const actualMs = new Date(`${dateStr}T12:00:00`).getTime();
+    const actualMs = new Date(`${dateStr}T23:59:59.999`).getTime();
+    if (!Number.isFinite(actualMs) || actualMs < batch.startDate) {
+      setError('Tanggal panen aktual tidak boleh lebih awal dari tanggal mulai batch.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       await onSubmit(batch.id, {
         harvestYield: parsedYield,
-        actualHarvestDate: Number.isFinite(actualMs) ? actualMs : Date.now(),
+        actualHarvestDate: actualMs,
         harvestNote: note.trim() || undefined,
         author,
       });
@@ -82,7 +96,7 @@ export function HarvestModal({ batch, author, onSubmit, onClose }: HarvestModalP
             type="button"
             aria-label="Tutup modal panen"
             onClick={onClose}
-            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
           >
             <X className="h-4 w-4" />
           </button>

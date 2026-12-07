@@ -65,7 +65,7 @@ export function SensorCharts({ logs, config }: SensorChartsProps) {
   }, [logs, config]);
 
   const tabs: Array<{ id: ChartTab; label: string }> = [
-    { id: 'solid', label: 'Pupuk Padat (NPK & Lembap)' },
+    { id: 'solid', label: 'Pupuk Padat (Lembap & Suhu)' },
     { id: 'liquid', label: 'Pupuk Cair (pH & TDS)' },
     { id: 'tank', label: 'Level Tangki (%)' },
     { id: 'power', label: 'Daya Listrik (W)' },
@@ -82,7 +82,7 @@ export function SensorCharts({ logs, config }: SensorChartsProps) {
               role="tab"
               aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
-              className={`min-h-[40px] rounded-xl border px-3.5 text-xs font-bold transition-colors ${
+              className={`min-h-[44px] rounded-xl border px-3.5 text-xs font-bold transition-colors ${
                 tab === item.id
                   ? 'border-brand-600 bg-brand-50 text-brand-800'
                   : 'border-surface-border bg-white text-slate-600 hover:bg-surface-canvas'

@@ -28,7 +28,15 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
     setTankFullDistanceCm(String(config.tankFullDistanceCm));
     setTankCapacityLiters(String(config.tankCapacityLiters));
     setStaleTimeoutSec(String(config.staleTimeoutSec));
-  }, [config]);
+  }, [
+    config.moistureThreshold,
+    config.phMin,
+    config.phMax,
+    config.tankEmptyDistanceCm,
+    config.tankFullDistanceCm,
+    config.tankCapacityLiters,
+    config.staleTimeoutSec,
+  ]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -49,13 +57,22 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
       setError('Ambang Batas Kelembapan harus berada antara 0% hingga 100%.');
       return;
     }
-    if (!Number.isFinite(next.phMin) || !Number.isFinite(next.phMax) || next.phMin >= next.phMax) {
-      setError('pH Minimum harus lebih kecil dari pH Maksimum.');
+    if (
+      !Number.isFinite(next.phMin) ||
+      !Number.isFinite(next.phMax) ||
+      next.phMin < 0 ||
+      next.phMax > 14 ||
+      next.phMin >= next.phMax
+    ) {
+      setError('Rentang pH harus antara 0 hingga 14 dengan pH Minimum lebih kecil dari pH Maksimum.');
+      return;
+    }
+    if (!Number.isFinite(next.tankFullDistanceCm) || next.tankFullDistanceCm < 0) {
+      setError('Jarak tangki penuh (blind zone) tidak boleh negatif.');
       return;
     }
     if (
       !Number.isFinite(next.tankEmptyDistanceCm) ||
-      !Number.isFinite(next.tankFullDistanceCm) ||
       next.tankEmptyDistanceCm <= next.tankFullDistanceCm
     ) {
       setError('Jarak tangki kosong harus lebih besar dari jarak tangki penuh (blind zone).');
