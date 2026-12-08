@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="rtdb-rbac-8a-title rtdb-rbac-8a-desc" id="d-8a-struktur-data-rtdb-rbac-root">
+        <title id="rtdb-rbac-8a-title">Struktur Data Firebase RTDB dan Otoritas RBAC</title>
+        <desc id="rtdb-rbac-8a-desc">Delapan node root Firebase Realtime Database dibagi menjadi tiga zona otoritas RBAC: telemetri tulis ESP32, operasional perintah dan batch, serta konfigurasi dan gerbang autentikasi admin.</desc>
+        <defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #d-8a-struktur-data-rtdb-rbac-root { --color-paper:   #F4F8F5;
+      --color-paper-2: #E8F0EB;
+      --color-ink:     #0F1F16;
+      --color-muted:   #3E5549;
+      --color-soft:    #475E52;
+      --color-rule:    rgba(15,31,22,0.14);
+      --color-accent:  #137035;
+      --color-link:    #0E7490;
+      --font-sans:     'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', Georgia, serif;
+      --font-mono:     'Fira Code', ui-monospace, monospace; }
+      #d-8a-struktur-data-rtdb-rbac-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #d-8a-struktur-data-rtdb-rbac-root .diagram-container { width: 100%; overflow-x: auto; }
+      #d-8a-struktur-data-rtdb-rbac-root .card-header { display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem; }
+      #d-8a-struktur-data-rtdb-rbac-root .card-dot { width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0; }
+      #d-8a-struktur-data-rtdb-rbac-root .card-dot.accent { background: var(--color-accent); }
+      #d-8a-struktur-data-rtdb-rbac-root .card-dot.link { background: var(--color-link); }
+      #d-8a-struktur-data-rtdb-rbac-root .card-dot.ink { background: var(--color-ink); }
+      @media print {
+#d-8a-struktur-data-rtdb-rbac-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="d-8a-struktur-data-rtdb-rbac-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3E5549"/></marker>
+          <marker id="d-8a-struktur-data-rtdb-rbac-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#137035"/></marker>
+          <marker id="d-8a-struktur-data-rtdb-rbac-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0E7490"/></marker>
+          <marker id="d-8a-struktur-data-rtdb-rbac-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#3E5549" stroke-width="1.2"/></marker>
+
+        </defs>
+        <rect width="100%" height="100%" fill="#F4F8F5"/>
+        <rect x="40" y="156" width="360" height="468" rx="8" fill="#0f1f16" stroke="rgba(15,31,22,0.16)" stroke-width="0.9" fill-opacity="0.02"/>
+        <rect x="56" y="160" width="188" height="12" rx="2" fill="#F4F8F5"/>
+        <text x="150" y="169" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ZONA 1 · TELEMETRI (ESP32 WRITE)</text>
+        <rect x="460" y="156" width="360" height="468" rx="8" fill="#0f1f16" stroke="rgba(15,31,22,0.16)" stroke-width="0.9" fill-opacity="0.02"/>
+        <rect x="476" y="160" width="196" height="12" rx="2" fill="#F4F8F5"/>
+        <text x="574" y="169" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ZONA 2 · OPERASIONAL (ACTIVE R+W)</text>
+        <rect x="880" y="156" width="360" height="468" rx="8" fill="#137035" stroke="rgba(19,112,53,0.50)" stroke-width="0.9" stroke-dasharray="4,4" fill-opacity="0.05"/>
+        <rect x="896" y="160" width="208" height="12" rx="2" fill="#F4F8F5"/>
+        <text x="1000" y="169" fill="#137035" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ZONA 3 · KONFIGURASI &amp; RBAC (ADMIN)</text>
+        <path d="M 540,104 V 124 Q 540,132 532,132 H 228 Q 220,132 220,140 V 156" fill="none" stroke="#0E7490" stroke-width="1.2" marker-end="url(#d-8a-struktur-data-rtdb-rbac-arrow-link)"/>
+        <line x1="640" y1="104" x2="640" y2="156" stroke="#137035" stroke-width="1.4" marker-end="url(#d-8a-struktur-data-rtdb-rbac-arrow-accent)"/>
+        <path d="M 740,104 V 124 Q 740,132 748,132 H 1052 Q 1060,132 1060,140 V 156" fill="none" stroke="#3E5549" stroke-width="1.2" marker-end="url(#d-8a-struktur-data-rtdb-rbac-arrow)"/>
+        <rect x="324" y="112" width="104" height="12" rx="2" fill="#F4F8F5"/>
+        <text x="376" y="121" fill="#0E7490" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">4 NODE TELEMETRI</text>
+        <rect x="652" y="125" width="68" height="12" rx="2" fill="#F4F8F5"/>
+        <text x="656" y="134" fill="#137035" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">2 NODE OPS</text>
+        <rect x="864" y="112" width="80" height="12" rx="2" fill="#F4F8F5"/>
+        <text x="904" y="121" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">2 NODE ADMIN</text>
+        <rect x="460" y="40" width="360" height="64" rx="6" fill="#F4F8F5"/>
+        <rect x="460" y="40" width="360" height="64" rx="6" fill="#0f1f16" stroke="#3E5549" stroke-width="1" fill-opacity="0.05"/>
+        <rect x="468" y="48" width="72" height="12" rx="2" fill="none" stroke="#3E5549" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="504" y="57" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RTDB ROOT</text>
+        <text x="640" y="74" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">Firebase Realtime Database</text>
+        <text x="640" y="88" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">default .read=false · .write=false</text>
+        <rect x="60" y="188" width="320" height="92" rx="6" fill="#F4F8F5"/>
+        <rect x="60" y="188" width="320" height="92" rx="6" fill="#FFFFFF" stroke="#0F1F16" stroke-width="1"/>
+        <rect x="72" y="196" width="76" height="12" rx="2" fill="none" stroke="#0F1F16" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="110" y="205" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ESP32 WRITE</text>
+        <text x="72" y="224" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif">/device/status</text>
+        <line x1="72" y1="232" x2="368" y2="232" stroke="rgba(15,31,22,0.14)" stroke-width="0.8"/>
+        <text x="72" y="248" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">ready: bool · errorMessage: str</text>
+        <text x="72" y="264" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">lastHeartbeat: ms · rtcTime · fwVer</text>
+        <rect x="60" y="296" width="320" height="92" rx="6" fill="#F4F8F5"/>
+        <rect x="60" y="296" width="320" height="92" rx="6" fill="#FFFFFF" stroke="#0F1F16" stroke-width="1"/>
+        <rect x="72" y="304" width="76" height="12" rx="2" fill="none" stroke="#0F1F16" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="110" y="313" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ESP32 WRITE</text>
+        <text x="72" y="332" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif">/sensors/latest</text>
+        <line x1="72" y1="340" x2="368" y2="340" stroke="rgba(15,31,22,0.14)" stroke-width="0.8"/>
+        <text x="72" y="356" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">solid {N,P,K,temp,moisture,ec?}</text>
+        <text x="72" y="372" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">liquid {ph,tds,distanceCm} · power{}</text>
+        <rect x="60" y="404" width="320" height="92" rx="6" fill="#F4F8F5"/>
+        <rect x="60" y="404" width="320" height="92" rx="6" fill="#FFFFFF" stroke="#0F1F16" stroke-width="1"/>
+        <rect x="72" y="412" width="76" height="12" rx="2" fill="none" stroke="#0F1F16" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="110" y="421" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ESP32 WRITE</text>
+        <text x="72" y="440" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif">/actuators/reported</text>
+        <line x1="72" y1="448" x2="368" y2="448" stroke="rgba(15,31,22,0.14)" stroke-width="0.8"/>
+        <text x="72" y="464" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">shredder · waterPump · mixerMode</text>
+        <text x="72" y="480" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">mixerRunning · timerSec · dosing · eStop</text>
+        <rect x="60" y="512" width="320" height="92" rx="6" fill="#F4F8F5"/>
+        <rect x="60" y="512" width="320" height="92" rx="6" fill="#0f1f16" stroke="#3E5549" stroke-width="1" fill-opacity="0.05"/>
+        <rect x="72" y="520" width="76" height="12" rx="2" fill="none" stroke="#3E5549" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="110" y="529" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">INDEXED LOG</text>
+        <text x="72" y="548" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif">/sensorLogs/{logId}</text>
+        <line x1="72" y1="556" x2="368" y2="556" stroke="rgba(15,31,22,0.14)" stroke-width="0.8"/>
+        <text x="72" y="572" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">.indexOn: [timestamp] · max 2000 query</text>
+        <text x="72" y="588" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">solid{} · liquid{} · power{} · actuators{}</text>
+        <rect x="480" y="188" width="320" height="196" rx="6" fill="#F4F8F5"/>
+        <rect x="480" y="188" width="320" height="196" rx="6" fill="#137035" stroke="#137035" stroke-width="1.2" fill-opacity="0.08"/>
+        <rect x="492" y="196" width="96" height="12" rx="2" fill="none" stroke="#137035" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="540" y="205" fill="#137035" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FOCAL · CONTROL</text>
+        <text x="492" y="224" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif">/commands</text>
+        <line x1="492" y1="232" x2="788" y2="232" stroke="rgba(15,31,22,0.14)" stroke-width="0.8"/>
+        <text x="492" y="248" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">readSensorNonce: number (10s timeout)</text>
+        <text x="492" y="264" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">shredder: bool · mixerMode: AUTO|MAN</text>
+        <text x="492" y="280" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">mixerManualRun: bool</text>
+        <text x="492" y="296" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">emergencyStop: bool (offline latch)</text>
+        <text x="492" y="312" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">requestedBy: uid · requestedAt: srvTS</text>
+        <text x="492" y="328" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">TTL guard: &lt;= 15s (serverTimestamp)</text>
+        <text x="492" y="344" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">Rollback UI: 10s jika ESP32 tak ACK</text>
+        <rect x="480" y="408" width="320" height="196" rx="6" fill="#F4F8F5"/>
+        <rect x="480" y="408" width="320" height="196" rx="6" fill="#FFFFFF" stroke="#0F1F16" stroke-width="1"/>
+        <rect x="492" y="416" width="68" height="12" rx="2" fill="none" stroke="#0F1F16" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="526" y="425" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ACTIVE R+W</text>
+        <text x="492" y="444" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif">/batches/{batchId}</text>
+        <line x1="492" y1="452" x2="788" y2="452" stroke="rgba(15,31,22,0.14)" stroke-width="0.8"/>
+        <text x="492" y="468" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">code · type: solid | liquid</text>
+        <text x="492" y="484" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">status: active | harvested | cancelled</text>
+        <text x="492" y="500" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">startDate · targetHarvestDate</text>
+        <text x="492" y="516" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">actualHarvestDate? · createdBy: uid</text>
+        <text x="492" y="532" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">inputMaterialDesc · inputAmount/Unit</text>
+        <text x="492" y="548" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">harvestYield? · harvestUnit</text>
+        <text x="492" y="564" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">notes/{noteId}: {ts, author, text}</text>
+        <rect x="900" y="188" width="320" height="196" rx="6" fill="#F4F8F5"/>
+        <rect x="900" y="188" width="320" height="196" rx="6" fill="#FFFFFF" stroke="#0F1F16" stroke-width="1"/>
+        <rect x="912" y="196" width="76" height="12" rx="2" fill="none" stroke="#0F1F16" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="950" y="205" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ADMIN WRITE</text>
+        <text x="912" y="224" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif">/config</text>
+        <line x1="912" y1="232" x2="1208" y2="232" stroke="rgba(15,31,22,0.14)" stroke-width="0.8"/>
+        <text x="912" y="248" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">moistureThreshold: 50 (%)</text>
+        <text x="912" y="264" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">phMin: 6.0 · phMax: 8.0</text>
+        <text x="912" y="280" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">tankEmptyDistanceCm: 120</text>
+        <text x="912" y="296" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">tankFullDistanceCm: 20</text>
+        <text x="912" y="312" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">tankCapacityLiters: 200</text>
+        <text x="912" y="328" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">staleTimeoutSec: 60 (detik)</text>
+        <text x="912" y="344" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">Read: Active Users &amp; ESP32</text>
+        <rect x="900" y="408" width="320" height="196" rx="6" fill="#F4F8F5"/>
+        <rect x="900" y="408" width="320" height="196" rx="6" fill="#137035" stroke="#137035" stroke-width="1.2" fill-opacity="0.08"/>
+        <rect x="912" y="416" width="108" height="12" rx="2" fill="none" stroke="#137035" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="966" y="425" fill="#137035" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FOCAL · RBAC GATE</text>
+        <text x="912" y="444" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif">/users/{uid}</text>
+        <line x1="912" y1="452" x2="1208" y2="452" stroke="rgba(15,31,22,0.14)" stroke-width="0.8"/>
+        <text x="912" y="468" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">name: string · email: string</text>
+        <text x="912" y="484" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">role: admin | operator</text>
+        <text x="912" y="500" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">active: boolean (WAJIB true)</text>
+        <text x="912" y="516" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">Read: Self ($uid) &amp; Admin</text>
+        <text x="912" y="532" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">Write: Admin only (database.rules)</text>
+        <text x="912" y="548" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">Auth gate: active === false -&gt;</text>
+        <text x="912" y="564" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">aplikasi otomatis panggil signOut()</text>
+        <line x1="40" y1="672" x2="1240" y2="672" stroke="rgba(15,31,22,0.14)" stroke-width="0.8"/>
+        <text x="40" y="688" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace" letter-spacing="0.14em">LEGENDA</text>
+        <rect x="128" y="678" width="16" height="12" rx="3" fill="#137035" stroke="#137035" stroke-width="1.2" fill-opacity="0.08"/>
+        <text x="156" y="687" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace">Node Fokal (Kontrol &amp; RBAC)</text>
+        <rect x="350" y="678" width="16" height="12" rx="3" fill="#FFFFFF" stroke="#0F1F16" stroke-width="1"/>
+        <text x="378" y="687" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace">Node RTDB Operasional</text>
+        <rect x="572" y="678" width="16" height="12" rx="3" fill="#0f1f16" stroke="#3E5549" stroke-width="1" fill-opacity="0.05"/>
+        <text x="600" y="687" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace">Root / Penyimpanan Log</text>
+        <line x1="794" y1="684" x2="814" y2="684" stroke="#0E7490" stroke-width="1.2" marker-end="url(#d-8a-struktur-data-rtdb-rbac-arrow-link)"/>
+        <text x="822" y="687" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace">Jalur Telemetri ESP32</text>
+        <line x1="1016" y1="684" x2="1036" y2="684" stroke="#137035" stroke-width="1.4" marker-end="url(#d-8a-struktur-data-rtdb-rbac-arrow-accent)"/>
+        <text x="1044" y="687" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace">Jalur Perintah &amp; Batch</text>
+      </svg>

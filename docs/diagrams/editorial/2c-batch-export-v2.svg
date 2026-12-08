@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="swimlane-batch-export-2c-title swimlane-batch-export-2c-desc" id="d-2c-batch-export-v2-root">
+        <title id="swimlane-batch-export-2c-title">Swimlane Manajemen Batch Produksi dan Export CSV</title>
+        <desc id="swimlane-batch-export-2c-desc">Diagram swimlane tiga jalur yang memetakan pembuatan batch aktif, tiga cabang independen catatan panen dan pembatalan, hingga kueri sensorLogs terindeks dan ekspor CSV.</desc>
+        <defs>
+      <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
+      #d-2c-batch-export-v2-root { --color-paper:   #F4F8F5;
+      --color-paper-2: #E8F0EB;
+      --color-ink:     #0F1F16;
+      --color-muted:   #3E5549;
+      --color-soft:    #475E52;
+      --color-rule:    rgba(15,31,22,0.14);
+      --color-accent:  #137035;
+      --color-link:    #0E7490;
+      --font-sans:     'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', Georgia, serif;
+      --font-mono:     'Fira Code', ui-monospace, monospace; }
+      #d-2c-batch-export-v2-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #d-2c-batch-export-v2-root .diagram-container { width: 100%; overflow-x: auto; }
+      #d-2c-batch-export-v2-root .card-header { display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem; }
+      #d-2c-batch-export-v2-root .card-dot { width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0; }
+      #d-2c-batch-export-v2-root .card-dot.accent { background: var(--color-accent); }
+      #d-2c-batch-export-v2-root .card-dot.link { background: var(--color-link); }
+      #d-2c-batch-export-v2-root .card-dot.ink { background: var(--color-ink); }
+      @media print {
+#d-2c-batch-export-v2-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="d-2c-batch-export-v2-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3E5549"/></marker>
+          <marker id="d-2c-batch-export-v2-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#137035"/></marker>
+          <marker id="d-2c-batch-export-v2-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0E7490"/></marker>
+          <marker id="d-2c-batch-export-v2-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#3E5549" stroke-width="1.2"/></marker>
+
+        </defs>
+        <rect width="100%" height="100%" fill="#F4F8F5"/>
+        <rect x="40" y="40" width="1200" height="180" rx="6" fill="#0f1f16" fill-opacity="0.02"/>
+        <rect x="40" y="220" width="1200" height="200" fill="#F4F8F5"/>
+        <rect x="40" y="420" width="1200" height="204" rx="6" fill="#0f1f16" fill-opacity="0.02"/>
+        <line x1="40" y1="220" x2="1240" y2="220" stroke="#B5C9BD" stroke-width="1"/>
+        <line x1="40" y1="420" x2="1240" y2="420" stroke="#B5C9BD" stroke-width="1"/>
+        <line x1="176" y1="40" x2="176" y2="624" stroke="#B5C9BD" stroke-width="1"/>
+        <text x="56" y="124" fill="#475E52" font-size="8" font-family="'Fira Code', ui-monospace, monospace" letter-spacing="0.14em">LANE 1</text>
+        <text x="56" y="142" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif">Operator / Admin</text>
+        <text x="56" y="314" fill="#475E52" font-size="8" font-family="'Fira Code', ui-monospace, monospace" letter-spacing="0.14em">LANE 2</text>
+        <text x="56" y="332" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif">Sistem Web</text>
+        <text x="56" y="514" fill="#475E52" font-size="8" font-family="'Fira Code', ui-monospace, monospace" letter-spacing="0.14em">LANE 3</text>
+        <text x="56" y="532" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif">Firebase RTDB</text>
+        <line x1="292" y1="168" x2="292" y2="280" stroke="#3E5549" stroke-width="1.2" marker-end="url(#d-2c-batch-export-v2-arrow)"/>
+        <line x1="292" y1="360" x2="292" y2="484" stroke="#137035" stroke-width="1.4" marker-end="url(#d-2c-batch-export-v2-arrow-accent)"/>
+        <path d="M 380,524 H 412 Q 420,524 420,516 V 136 Q 420,128 428,128 H 460" fill="none" stroke="#3E5549" stroke-width="1.2" marker-end="url(#d-2c-batch-export-v2-arrow)"/>
+        <line x1="552" y1="168" x2="552" y2="484" stroke="#0E7490" stroke-width="1.2" marker-end="url(#d-2c-batch-export-v2-arrow-link)"/>
+        <path d="M 644,524 H 676 Q 684,524 684,516 V 136 Q 684,128 692,128 H 724" fill="none" stroke="#3E5549" stroke-width="1.2" marker-end="url(#d-2c-batch-export-v2-arrow)"/>
+        <line x1="816" y1="168" x2="816" y2="484" stroke="#0E7490" stroke-width="1.2" marker-end="url(#d-2c-batch-export-v2-arrow-link)"/>
+        <path d="M 908,524 H 1096 Q 1104,524 1104,516 V 360" fill="none" stroke="#137035" stroke-width="1.4" marker-end="url(#d-2c-batch-export-v2-arrow-accent)"/>
+        <path d="M 1104,280 V 136 Q 1104,128 1096,128 H 908" fill="none" stroke="#3E5549" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#d-2c-batch-export-v2-arrow)"/>
+        <rect x="300" y="191" width="68" height="12" rx="2" fill="#F4F8F5"/>
+        <text x="304" y="200" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">FORM BATCH</text>
+        <rect x="300" y="395" width="84" height="12" rx="2" fill="#F4F8F5"/>
+        <text x="304" y="404" fill="#137035" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">CREATE ACTIVE</text>
+        <rect x="428" y="315" width="52" height="12" rx="2" fill="#F4F8F5"/>
+        <text x="432" y="324" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">SYNC UI</text>
+        <rect x="560" y="315" width="92" height="12" rx="2" fill="#F4F8F5"/>
+        <text x="564" y="324" fill="#0E7490" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">NOTES / STATUS</text>
+        <rect x="692" y="315" width="52" height="12" rx="2" fill="#F4F8F5"/>
+        <text x="696" y="324" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">UPDATED</text>
+        <rect x="824" y="315" width="76" height="12" rx="2" fill="#F4F8F5"/>
+        <text x="828" y="324" fill="#0E7490" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">QUERY RANGE</text>
+        <rect x="966" y="499" width="84" height="12" rx="2" fill="#F4F8F5"/>
+        <text x="1008" y="508" fill="#137035" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MAX 2000 LOGS</text>
+        <rect x="968" y="105" width="80" height="12" rx="2" fill="#F4F8F5"/>
+        <text x="1008" y="114" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DOWNLOAD CSV</text>
+        <rect x="204" y="88" width="176" height="80" rx="6" fill="#F4F8F5"/>
+        <rect x="204" y="88" width="176" height="80" rx="6" fill="#3e5549" stroke="#475E52" stroke-width="1" fill-opacity="0.10"/>
+        <rect x="212" y="96" width="44" height="12" rx="2" fill="none" stroke="#475E52" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="234" y="105" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">INPUT</text>
+        <text x="292" y="124" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">Buat Batch Baru</text>
+        <text x="292" y="140" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">code · solid|liquid</text>
+        <text x="292" y="154" fill="#475E52" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">targetHarvestDate</text>
+        <rect x="204" y="280" width="176" height="80" rx="6" fill="#F4F8F5"/>
+        <rect x="204" y="280" width="176" height="80" rx="6" fill="#FFFFFF" stroke="#0F1F16" stroke-width="1"/>
+        <rect x="212" y="288" width="44" height="12" rx="2" fill="none" stroke="#0F1F16" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="234" y="297" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GUARD</text>
+        <text x="292" y="316" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">Cek Invarian Aktif</text>
+        <text x="292" y="332" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">maks 1 active/tipe</text>
+        <text x="292" y="346" fill="#475E52" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">tolak jika duplikat</text>
+        <rect x="204" y="484" width="176" height="80" rx="6" fill="#F4F8F5"/>
+        <rect x="204" y="484" width="176" height="80" rx="6" fill="#137035" stroke="#137035" stroke-width="1.2" fill-opacity="0.08"/>
+        <rect x="212" y="492" width="92" height="12" rx="2" fill="none" stroke="#137035" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="258" y="501" fill="#137035" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FOCAL · RTDB</text>
+        <text x="292" y="520" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">Simpan Batch Aktif</text>
+        <text x="292" y="536" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">/batches/{batchId}</text>
+        <text x="292" y="550" fill="#475E52" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">status = active</text>
+        <rect x="460" y="88" width="184" height="80" rx="6" fill="#F4F8F5"/>
+        <rect x="460" y="88" width="184" height="80" rx="6" fill="#3e5549" stroke="#475E52" stroke-width="1" fill-opacity="0.10"/>
+        <rect x="468" y="96" width="72" height="12" rx="2" fill="none" stroke="#475E52" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="504" y="105" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LIFECYCLE</text>
+        <text x="552" y="124" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">Kelola Batch Aktif</text>
+        <text x="552" y="140" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">3 cabang independen:</text>
+        <text x="552" y="154" fill="#475E52" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">Catat | Panen | Batal</text>
+        <rect x="460" y="484" width="184" height="80" rx="6" fill="#F4F8F5"/>
+        <rect x="460" y="484" width="184" height="80" rx="6" fill="#0f1f16" stroke="#3E5549" stroke-width="1" fill-opacity="0.05"/>
+        <rect x="468" y="492" width="80" height="12" rx="2" fill="none" stroke="#3E5549" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="508" y="501" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RTDB WRITE</text>
+        <text x="552" y="520" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">Catat / Finalisasi</text>
+        <text x="552" y="536" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">notes/{id} (loop)</text>
+        <text x="552" y="550" fill="#475E52" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">harvested | cancelled</text>
+        <rect x="724" y="88" width="184" height="80" rx="6" fill="#F4F8F5"/>
+        <rect x="724" y="88" width="184" height="80" rx="6" fill="#3e5549" stroke="#475E52" stroke-width="1" fill-opacity="0.10"/>
+        <rect x="732" y="96" width="52" height="12" rx="2" fill="none" stroke="#475E52" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="758" y="105" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">REPORT</text>
+        <text x="816" y="124" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">Pilih Filter Laporan</text>
+        <text x="816" y="140" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">per batch / rentang</text>
+        <text x="816" y="154" fill="#475E52" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">halaman Riwayat</text>
+        <rect x="724" y="484" width="184" height="80" rx="6" fill="#F4F8F5"/>
+        <rect x="724" y="484" width="184" height="80" rx="6" fill="#0f1f16" stroke="#3E5549" stroke-width="1" fill-opacity="0.05"/>
+        <rect x="732" y="492" width="60" height="12" rx="2" fill="none" stroke="#3E5549" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="762" y="501" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">INDEXED</text>
+        <text x="816" y="520" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">Query /sensorLogs</text>
+        <text x="816" y="536" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">.indexOn timestamp</text>
+        <text x="816" y="550" fill="#475E52" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">startAt..endAt (&lt;=2k)</text>
+        <rect x="996" y="280" width="216" height="80" rx="6" fill="#F4F8F5"/>
+        <rect x="996" y="280" width="216" height="80" rx="6" fill="#137035" stroke="#137035" stroke-width="1.2" fill-opacity="0.08"/>
+        <rect x="1004" y="288" width="104" height="12" rx="2" fill="none" stroke="#137035" stroke-opacity="0.40" stroke-width="0.8"/>
+        <text x="1056" y="297" fill="#137035" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FOCAL · EXPORT</text>
+        <text x="1104" y="316" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">Generate File CSV</text>
+        <text x="1104" y="332" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">generateSensorLogsCsv</text>
+        <text x="1104" y="346" fill="#475E52" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">(logs, config, batch?)</text>
+        <line x1="40" y1="672" x2="1240" y2="672" stroke="rgba(15,31,22,0.14)" stroke-width="0.8"/>
+        <text x="40" y="688" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace" letter-spacing="0.14em">LEGENDA</text>
+        <rect x="128" y="678" width="16" height="12" rx="3" fill="#137035" stroke="#137035" stroke-width="1.2" fill-opacity="0.08"/>
+        <text x="156" y="687" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace">Milestone Batch &amp; CSV</text>
+        <rect x="350" y="678" width="16" height="12" rx="3" fill="#FFFFFF" stroke="#0F1F16" stroke-width="1"/>
+        <text x="378" y="687" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace">Validasi Sistem Web</text>
+        <rect x="572" y="678" width="16" height="12" rx="3" fill="#0f1f16" stroke="#3E5549" stroke-width="1" fill-opacity="0.05"/>
+        <text x="600" y="687" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace">Operasi Firebase RTDB</text>
+        <line x1="794" y1="684" x2="814" y2="684" stroke="#0E7490" stroke-width="1.2" marker-end="url(#d-2c-batch-export-v2-arrow-link)"/>
+        <text x="822" y="687" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace">Write / Query RTDB</text>
+        <line x1="1016" y1="684" x2="1036" y2="684" stroke="#3E5549" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#d-2c-batch-export-v2-arrow)"/>
+        <text x="1044" y="687" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace">Unduhan Laporan ke Pengguna</text>
+      </svg>

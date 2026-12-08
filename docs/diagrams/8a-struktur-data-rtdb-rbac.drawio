@@ -1,0 +1,67 @@
+<mxfile host="app.diagrams.net" agent="Antigravity" version="24.7.17"><diagram id="8a-rtdb-rbac" name="8a Struktur Data Firebase RTDB &amp; RBAC"><mxGraphModel adaptiveColors="auto" background="#FFFFFF" page="1" grid="1" gridSize="10">
+  <root>
+    <mxCell id="0" />
+    <mxCell id="1" parent="0" />
+
+    <mxCell id="title" value="Struktur Data Firebase Realtime Database (RTDB) &amp; Otoritas RBAC (TPST UNDIP)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#000000;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="20" y="10" width="1060" height="32" as="geometry" />
+    </mxCell>
+
+    <mxCell id="rtdb_root" value="&lt;b&gt;Firebase Realtime Database Root (/)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;fermentasi-pupuk-organik (asia-southeast1) · Default Security Rules: .read = false, .write = false&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=13;fontFamily=Helvetica;" vertex="1" parent="1">
+      <mxGeometry x="260" y="54" width="580" height="58" as="geometry" />
+    </mxCell>
+
+    <mxCell id="z_tel" value="ZONA 1: TELEMETRI (ESP32 Write | Active Read)" style="swimlane;startSize=28;rounded=0;dashed=1;dashPattern=6 4;fillColor=#FFFFFF;strokeColor=#1D4ED8;strokeWidth=1.5;fontColor=#000000;fontStyle=1;fontSize=11;fontFamily=Helvetica;html=1;collapsible=0;" vertex="1" parent="1">
+      <mxGeometry x="20" y="168" width="356" height="540" as="geometry" />
+    </mxCell>
+    <mxCell id="n_dev" value="&lt;b&gt;/device/status&lt;/b&gt;&lt;hr&gt;&lt;div align=&quot;left&quot;&gt;ready: boolean&lt;br&gt;errorMessage: string&lt;br&gt;lastHeartbeat: number (Server TS)&lt;br&gt;rtcTime: string (WIB)&lt;br&gt;firmwareVersion: string&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;spacing=6;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="z_tel">
+      <mxGeometry x="14" y="40" width="328" height="104" as="geometry" />
+    </mxCell>
+    <mxCell id="n_sens" value="&lt;b&gt;/sensors/latest&lt;/b&gt;&lt;hr&gt;&lt;div align=&quot;left&quot;&gt;timestamp: number (TS) · ackReadSensorNonce?: number&lt;br&gt;source: manual | auto | periodic&lt;br&gt;&lt;b&gt;solid:&lt;/b&gt; { nitrogen, phosphorus, potassium, temperature, moisture, ec? }&lt;br&gt;&lt;b&gt;liquid:&lt;/b&gt; { ph, tds, distanceCm }&lt;br&gt;&lt;b&gt;power:&lt;/b&gt; { voltageV, currentA, powerW, energyKwh }&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;spacing=6;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="z_tel">
+      <mxGeometry x="14" y="156" width="328" height="122" as="geometry" />
+    </mxCell>
+    <mxCell id="n_rep" value="&lt;b&gt;/actuators/reported&lt;/b&gt;&lt;hr&gt;&lt;div align=&quot;left&quot;&gt;shredder: boolean · waterPump: boolean&lt;br&gt;mixerMode: AUTO | MANUAL · mixerRunning: boolean&lt;br&gt;mixerTimerRemainingSec: number&lt;br&gt;dosingPhUp: boolean · dosingPhDown: boolean&lt;br&gt;emergencyStop: boolean · updatedAt: number (TS)&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;spacing=6;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="z_tel">
+      <mxGeometry x="14" y="290" width="328" height="110" as="geometry" />
+    </mxCell>
+    <mxCell id="n_log" value="&lt;b&gt;/sensorLogs/{logId}&lt;/b&gt; &lt;font style=&quot;font-size:10px&quot;&gt;(.indexOn: [&quot;timestamp&quot;])&lt;/font&gt;&lt;hr&gt;&lt;div align=&quot;left&quot;&gt;timestamp: number (TS) · source: manual | auto | periodic&lt;br&gt;solid, liquid, power (objek bersarang identik /sensors/latest)&lt;br&gt;actuators: { shredder, waterPump, mixerRunning, dosingPhUp, dosingPhDown }&lt;br&gt;&lt;i&gt;Query maks 2.000 log via orderByChild(timestamp)&lt;/i&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;spacing=6;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="z_tel">
+      <mxGeometry x="14" y="412" width="328" height="114" as="geometry" />
+    </mxCell>
+
+    <mxCell id="z_ops" value="ZONA 2: OPERASIONAL (Active R+W | ESP32 Read)" style="swimlane;startSize=28;rounded=0;dashed=1;dashPattern=6 4;fillColor=#FFFFFF;strokeColor=#15803D;strokeWidth=1.5;fontColor=#000000;fontStyle=1;fontSize=11;fontFamily=Helvetica;html=1;collapsible=0;" vertex="1" parent="1">
+      <mxGeometry x="396" y="168" width="340" height="540" as="geometry" />
+    </mxCell>
+    <mxCell id="n_cmd" value="&lt;b&gt;/commands&lt;/b&gt; &lt;font color=&quot;#991B1B&quot; style=&quot;font-size:10px&quot;&gt;(Desired State · TTL 15 dtk · Rollback 10 dtk)&lt;/font&gt;&lt;hr&gt;&lt;div align=&quot;left&quot;&gt;readSensorNonce: number&lt;br&gt;shredder: boolean&lt;br&gt;mixerMode: AUTO | MANUAL&lt;br&gt;mixerManualRun: boolean&lt;br&gt;&lt;font color=&quot;#991B1B&quot;&gt;&lt;b&gt;emergencyStop: boolean (RTDB Offline Latch)&lt;/b&gt;&lt;/font&gt;&lt;br&gt;requestedBy: string (uid)&lt;br&gt;requestedAt: number (Server Timestamp)&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;spacing=6;fillColor=#FFFFFF;strokeColor=#991B1B;strokeWidth=1.6;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="z_ops">
+      <mxGeometry x="14" y="40" width="312" height="148" as="geometry" />
+    </mxCell>
+    <mxCell id="n_bat" value="&lt;b&gt;/batches/{batchId}&lt;/b&gt; &lt;font style=&quot;font-size:10px&quot;&gt;(Maks 1 active per jenis)&lt;/font&gt;&lt;hr&gt;&lt;div align=&quot;left&quot;&gt;id: string · code: string&lt;br&gt;type: solid | liquid&lt;br&gt;status: active | harvested | cancelled&lt;br&gt;startDate: number · targetHarvestDate: number&lt;br&gt;actualHarvestDate: number | null&lt;br&gt;inputMaterialDesc: string&lt;br&gt;inputAmount: number · inputUnit: kg | L&lt;br&gt;harvestYield: number | null · harvestUnit: kg | L&lt;br&gt;createdBy: string (uid)&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;spacing=6;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="z_ops">
+      <mxGeometry x="14" y="204" width="312" height="178" as="geometry" />
+    </mxCell>
+    <mxCell id="n_note" value="&lt;b&gt;/batches/{batchId}/notes/{noteId}&lt;/b&gt; &lt;font style=&quot;font-size:10px&quot;&gt;(Sub-node Komposisi)&lt;/font&gt;&lt;hr&gt;&lt;div align=&quot;left&quot;&gt;id: string (note_timestamp)&lt;br&gt;timestamp: number (WIB epoch ms)&lt;br&gt;author: string (nama / uid operator)&lt;br&gt;text: string (catatan harian, panen, atau alasan batal)&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;spacing=6;fillColor=#F9FAFB;strokeColor=#000000;strokeWidth=1.4;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="z_ops">
+      <mxGeometry x="14" y="406" width="312" height="110" as="geometry" />
+    </mxCell>
+    <mxCell id="e_b_n" value="1 : 0..*" style="edgeStyle=orthogonalEdgeStyle;html=1;startArrow=diamondThin;startFill=1;startSize=12;endArrow=none;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontSize=10;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" edge="1" source="n_bat" target="n_note" parent="z_ops">
+      <mxGeometry relative="1" as="geometry" />
+    </mxCell>
+
+    <mxCell id="z_adm" value="ZONA 3: KONFIGURASI &amp; RBAC (Admin Write Only)" style="swimlane;startSize=28;rounded=0;dashed=1;dashPattern=6 4;fillColor=#FFFFFF;strokeColor=#92400E;strokeWidth=1.5;fontColor=#000000;fontStyle=1;fontSize=11;fontFamily=Helvetica;html=1;collapsible=0;" vertex="1" parent="1">
+      <mxGeometry x="756" y="168" width="324" height="540" as="geometry" />
+    </mxCell>
+    <mxCell id="n_cfg" value="&lt;b&gt;/config&lt;/b&gt; &lt;font style=&quot;font-size:10px&quot;&gt;(Read: Active Users &amp;amp; ESP32)&lt;/font&gt;&lt;hr&gt;&lt;div align=&quot;left&quot;&gt;moistureThreshold: number (default 50%)&lt;br&gt;phMin: number (default 6.0)&lt;br&gt;phMax: number (default 8.0)&lt;br&gt;tankEmptyDistanceCm: number (default 120)&lt;br&gt;tankFullDistanceCm: number (default 20)&lt;br&gt;tankCapacityLiters: number (default 200)&lt;br&gt;staleTimeoutSec: number (default 60 dtk)&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;spacing=6;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="z_adm">
+      <mxGeometry x="14" y="40" width="296" height="148" as="geometry" />
+    </mxCell>
+    <mxCell id="n_usr" value="&lt;b&gt;/users/{uid}&lt;/b&gt; &lt;font style=&quot;font-size:10px&quot;&gt;(Read: Self $uid &amp;amp; Admin)&lt;/font&gt;&lt;hr&gt;&lt;div align=&quot;left&quot;&gt;name: string&lt;br&gt;email: string&lt;br&gt;role: admin | operator&lt;br&gt;&lt;b&gt;active: boolean&lt;/b&gt;&lt;br&gt;&lt;i&gt;Gerbang Auth: wajib active === true, jika false aplikasi langsung memanggil signOut().&lt;/i&gt;&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;spacing=6;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="z_adm">
+      <mxGeometry x="14" y="204" width="296" height="136" as="geometry" />
+    </mxCell>
+    <mxCell id="n_rules" value="&lt;b&gt;Ringkasan Security Rules (database.rules.json)&lt;/b&gt;&lt;hr&gt;&lt;div align=&quot;left&quot;&gt;1. Default root: .read = false, .write = false.&lt;br&gt;2. Active User: auth != null &amp;amp;&amp;amp; users/$uid/active === true.&lt;br&gt;3. Admin: Active User &amp;amp;&amp;amp; users/$uid/role === &quot;admin&quot;.&lt;br&gt;4. Web dilarang write ke /device, /sensors, /actuators, /sensorLogs (khusus ESP32).&lt;br&gt;5. Indeks query wajib: /sensorLogs .indexOn [&quot;timestamp&quot;].&lt;/div&gt;" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;spacing=6;fillColor=#F9FAFB;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="z_adm">
+      <mxGeometry x="14" y="356" width="296" height="160" as="geometry" />
+    </mxCell>
+
+    <mxCell id="e_r1" value="4 node telemetri" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;strokeColor=#000000;strokeWidth=1.4;fontColor=#000000;fontSize=11;exitX=0.18;exitY=1;entryX=0.5;entryY=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" edge="1" source="rtdb_root" target="z_tel" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+    <mxCell id="e_r2" value="2 node operasional" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;strokeColor=#000000;strokeWidth=1.4;fontColor=#000000;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" edge="1" source="rtdb_root" target="z_ops" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+    <mxCell id="e_r3" value="2 node admin &amp; RBAC" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=open;strokeColor=#000000;strokeWidth=1.4;fontColor=#000000;fontSize=11;exitX=0.82;exitY=1;entryX=0.5;entryY=0;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" edge="1" source="rtdb_root" target="z_adm" parent="1"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+    <mxCell id="leg" value="&lt;b&gt;Keterangan Batas Zona:&lt;/b&gt;  Garis Putus Biru = Zona Telemetri (Writer ESP32)  |  Garis Putus Hijau = Zona Operasional (Active Users R+W)  |  Garis Putus Cokelat = Zona Admin Write Only  |  Garis Merah = Kontrak Keselamatan Kritis (/commands)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=left;spacingLeft=10;" vertex="1" parent="1">
+      <mxGeometry x="20" y="724" width="1060" height="34" as="geometry" />
+    </mxCell>
+  </root>
+</mxGraphModel></diagram></mxfile>
