@@ -38,13 +38,14 @@ export function SharedMixerPanel({
   const ringCircumference = 2 * Math.PI * 24;
   const ringStroke = timerFraction * ringCircumference;
 
-  if (actuators.emergencyStop) {
+  if (capabilities.isEmergencyStopActive || actuators.emergencyStop) {
     return (
       <section className="flex items-center justify-center gap-2.5 rounded-2xl border-2 border-red-400 bg-red-50 px-5 py-6 text-center text-sm font-bold text-red-900">
         <ShieldOff className="h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
         <span>
-          Motor Pengaduk DIHENTIKAN (Emergency Stop) · Seluruh 5 Aktuator Mati · Klik &quot;Reset
-          Emergency Stop&quot; di atas untuk melepas
+          {capabilities.canResetEmergencyStop
+            ? 'Motor Pengaduk DIHENTIKAN (Emergency Stop) · Seluruh 5 Aktuator Mati · Klik "Reset Emergency Stop" di atas untuk melepas'
+            : 'Motor Pengaduk DIHENTIKAN (Emergency Stop Terkunci di RTDB) · Seluruh 5 Aktuator Mati · Reset tersedia setelah perangkat ESP32 kembali online'}
         </span>
       </section>
     );
@@ -52,7 +53,7 @@ export function SharedMixerPanel({
 
   return (
     <section
-      className={`pro-card flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between ${
+      className={`pro-card flex flex-col gap-4 p-5 xl:flex-row xl:items-center xl:justify-between ${
         actuators.mixerRunning ? 'border-brand-500/60 bg-brand-50/30' : ''
       }`}
     >
@@ -92,7 +93,7 @@ export function SharedMixerPanel({
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                actuators.mixerMode === 'MANUAL' && actuators.mixerRunning
+                actuators.mixerMode === 'MANUAL'
                   ? 'bg-amber-100 text-amber-900'
                   : actuators.mixerRunning
                     ? 'bg-brand-100 text-brand-800'

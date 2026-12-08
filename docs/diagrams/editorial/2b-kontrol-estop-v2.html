@@ -162,8 +162,8 @@
         <text x="468" y="508" fill="#0E7490" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">REPORTED ACK</text>
         <rect x="384" y="297" width="76" height="12" rx="2" fill="#F4F8F5"/>
         <text x="422" y="306" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TIMEOUT 10S</text>
-        <rect x="808" y="191" width="52" height="12" rx="2" fill="#F4F8F5"/>
-        <text x="812" y="200" fill="#137035" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">CONFIRM</text>
+        <rect x="808" y="191" width="84" height="12" rx="2" fill="#F4F8F5"/>
+        <text x="812" y="200" fill="#137035" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">1-KLIK DARURAT</text>
         <rect x="808" y="395" width="80" height="12" rx="2" fill="#F4F8F5"/>
         <text x="812" y="404" fill="#137035" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">ESP32 ONLINE</text>
         <rect x="898" y="297" width="84" height="12" rx="2" fill="#F4F8F5"/>
@@ -256,7 +256,7 @@
           <span class="card-dot link"></span>
           <h3>Verifikasi ACK 10 Detik</h3>
         </div>
-        <ul><li>Perintah shredder dan mixer hanya boleh dikirim ketika ESP32 online dan emergencyStop false.</li><li>UI melakukan rollback otomatis jika /actuators/reported tidak mengonfirmasi dalam 10 detik.</li></ul>
+        <ul><li>Perintah Motor Pencacah dan Motor Pengaduk hanya boleh dikirim ketika ESP32 online dan emergencyStop false.</li><li>UI melakukan rollback otomatis jika /actuators/reported tidak mengonfirmasi dalam 10 detik.</li></ul>
       </div>
       <div class="card">
         <p class="eyebrow">OFFLINE E-STOP LATCH</p>
@@ -277,7 +277,7 @@
     </section>
     <footer class="footer">
       <span>TPST UNDIP · Sistem Monitoring &amp; Kontrol Fermentasi Pupuk Organik</span>
-      <span>Profil: tpst-undip · Sumber: src/services/firebasePaths.ts &amp; database.rules.json</span>
+      <span>Profil: tpst-undip · Sumber: src/config/firebasePaths.ts &amp; database.rules.json</span>
     </footer>
   </div>
 </body>

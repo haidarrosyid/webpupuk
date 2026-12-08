@@ -20,12 +20,13 @@
   --color-primary: #15803d;
   --color-primary-hover: #166534;
   --color-secondary: #22c55e;
-  --color-liquid: #0891b2;
+  --color-liquid: #0e7490;
+  --color-liquid-graphic: #0891b2;
   --color-liquid-surface: #ecfeff;
   --color-liquid-border: #a5f3fc;
   --color-liquid-ink: #164e63;
 
-  --color-warning: #a16207;
+  --color-warning: #b45309;
   --color-warning-border: #f59e0b;
   --color-warning-surface: #fffbeb;
   --color-destructive: #dc2626;

@@ -6,6 +6,7 @@ import type { DataSourceMode, UserProfile, UserRole } from '../../types/monitori
 export interface UserManagementPanelProps {
   sectionNumber?: number;
   users: UserProfile[];
+  loading?: boolean;
   currentUserUid: string | null;
   dataSourceMode: DataSourceMode;
   onUpsertUser: (input: UpsertUserInput) => Promise<void>;
@@ -15,6 +16,7 @@ export interface UserManagementPanelProps {
 export function UserManagementPanel({
   sectionNumber = 4,
   users,
+  loading = false,
   currentUserUid,
   dataSourceMode,
   onUpsertUser,
@@ -54,6 +56,7 @@ export function UserManagementPanel({
       setName('');
       setEmail('');
       setRole('operator');
+      setPassword('operator123');
       setShowAddForm(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan akun pengguna.');
@@ -119,6 +122,7 @@ export function UserManagementPanel({
 
       {error && (
         <div
+          id="user-mgmt-error"
           role="alert"
           className="mt-3 rounded-xl border border-amber-400 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-950"
         >
@@ -128,6 +132,7 @@ export function UserManagementPanel({
 
       {showAddForm && (
         <form
+          noValidate
           onSubmit={(e) => void handleAddSubmit(e)}
           className="mt-3.5 space-y-3 rounded-xl border border-brand-500/40 bg-brand-50/40 p-4"
         >
@@ -140,6 +145,8 @@ export function UserManagementPanel({
                 id="usr-uid"
                 type="text"
                 required
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'user-mgmt-error' : undefined}
                 value={uidInput}
                 onChange={(e) => setUidInput(e.target.value)}
                 placeholder="Salin UID dari Firebase Console > Authentication"
@@ -157,6 +164,8 @@ export function UserManagementPanel({
                 id="usr-name"
                 type="text"
                 required
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'user-mgmt-error' : undefined}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Operator TPST 2"
@@ -171,6 +180,8 @@ export function UserManagementPanel({
                 id="usr-email"
                 type="email"
                 required
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'user-mgmt-error' : undefined}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="operator2@tpst.id"
@@ -203,6 +214,8 @@ export function UserManagementPanel({
                   id="usr-pass"
                   type="text"
                   required
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'user-mgmt-error' : undefined}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-xs"
@@ -214,15 +227,16 @@ export function UserManagementPanel({
           <div className="flex justify-end gap-2">
             <button
               type="button"
+              disabled={saving}
               onClick={() => setShowAddForm(false)}
-              className="min-h-[44px] rounded-xl border border-surface-input bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:bg-slate-100"
+              className="min-h-[44px] rounded-xl border border-surface-input bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:bg-slate-100 disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="min-h-[44px] rounded-xl bg-brand-700 px-4 text-xs font-bold text-white hover:bg-brand-800 active:bg-shell-bg"
+              className="min-h-[44px] rounded-xl bg-brand-700 px-4 text-xs font-bold text-white hover:bg-brand-800 active:bg-shell-bg disabled:border disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600"
             >
               {saving ? 'Menyimpan...' : isFirebaseLive ? 'Simpan Profil UID' : 'Simpan Akun'}
             </button>
@@ -231,7 +245,14 @@ export function UserManagementPanel({
       )}
 
       <div className="mt-4 space-y-2.5">
-        {users.length === 0 ? (
+        {loading ? (
+          <div
+            role="status"
+            className="rounded-xl border border-surface-border bg-surface-canvas p-5 text-center text-xs font-semibold text-slate-700"
+          >
+            Memuat daftar profil pengguna...
+          </div>
+        ) : users.length === 0 ? (
           <div className="rounded-xl border border-dashed border-surface-input bg-surface-canvas p-5 text-center">
             <p className="text-xs font-semibold text-slate-700">
               Belum ada profil pengguna terdaftar di node /users.

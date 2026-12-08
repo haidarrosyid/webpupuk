@@ -1,6 +1,6 @@
 # Sistem Monitoring & Kontrol Fermentasi Pupuk Organik TPST
 
-Konteks domain ini mencakup pemantauan parameter fermentasi, pengendalian aktuator mesin, serta pencatatan siklus produksi **Pupuk Padat** dan **Pupuk Cair** di fasilitas TPST (Tempat Pengolahan Sampah Terpadu).
+Konteks domain ini mencakup pemantauan parameter fermentasi, pengendalian aktuator mesin, serta pencatatan proses produksi **Pupuk Padat** dan **Pupuk Cair** di fasilitas TPST (Tempat Pengolahan Sampah Terpadu).
 
 ## Language
 
@@ -25,7 +25,7 @@ Hasil fermentasi organik berbentuk cairan yang dipantau melalui pH, TDS, dan lev
 _Avoid_: Larutan Nutrisi, Cairan Nutrisi
 
 **Batch Produksi**:
-Satu siklus fermentasi terisolasi (*all-in / all-out*) untuk **Pupuk Padat** atau **Pupuk Cair** sejak bahan baku dimasukkan di awal hingga berstatus panen atau dibatalkan; maksimal satu **Batch Produksi** aktif per jenis pada satu waktu.
+Satu periode fermentasi terisolasi (*all-in / all-out*) untuk **Pupuk Padat** atau **Pupuk Cair** sejak bahan baku dimasukkan di awal hingga berstatus panen atau dibatalkan; maksimal satu **Batch Produksi** aktif per jenis pada satu waktu.
 _Avoid_: Siklus, Lot, Gelombang
 
 **Catatan Batch**:
@@ -39,7 +39,7 @@ Perintah yang dipicu **Operator TPST** atau **Admin** untuk meminta pembacaan la
 _Avoid_: Refresh Sensor, Tarik Data
 
 **Log Sensor**:
-Rekaman historis nilai seluruh sensor dan status aktuator pada satu titik waktu, yang tetap tercatat secara mandiri meski tidak ada **Batch Produksi** aktif dan dapat ditautkan ke suatu **Batch Produksi** berdasarkan rentang waktunya.
+Rekaman historis nilai seluruh sensor dan status aktuator pada satu titik waktu, yang tetap tercatat secara mandiri meski tidak ada **Batch Produksi** aktif dan dapat ditautkan ke suatu **Batch Produksi** berdasarkan rentang waktunya. (Catatan kode internal: tipe TypeScript `SensorSnapshot` merepresentasikan struktur pembacaan terkini `/sensors/latest`, sedangkan UI dan dokumentasi selalu menggunakan istilah **Log Sensor** atau pembacaan sensor.)
 _Avoid_: Riwayat Mentah, Snapshot
 
 **Perangkat Offline**:
@@ -51,7 +51,7 @@ Kondisi ketika mesin tetap daring dan siap, tetapi data sensor terakhir telah me
 _Avoid_: Offline, Data Rusak
 
 **Ambang Batas**:
-Nilai referensi yang dapat dikonfigurasi **Admin**—meliputi batas bawah kelembapan **Pupuk Padat**, rentang pH ideal **Pupuk Cair**, dan dimensi tangki—sebagai acuan peringatan serta kontrol otomatis.
+Nilai referensi yang dapat dikonfigurasi **Admin** (meliputi batas bawah kelembapan **Pupuk Padat**, rentang pH ideal **Pupuk Cair**, dimensi tangki, dan batas timeout perangkat) sebagai acuan peringatan serta kontrol otomatis.
 _Avoid_: Setting Sensor, Limit
 
 ### Aktuator & Keselamatan

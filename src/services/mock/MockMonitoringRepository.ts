@@ -43,6 +43,7 @@ export interface MockRepositoryOptions {
 }
 
 interface PendingCommandHandle {
+  keys: string[];
   timeoutId: ReturnType<typeof setTimeout>;
   ackId?: ReturnType<typeof setTimeout>;
   reject: (err: Error) => void;
@@ -138,6 +139,23 @@ function isValidPersistedState(raw: unknown): raw is MockPersistedState {
   );
   if (!batchesValid) return false;
 
+  const logsValid = c.sensorLogs.every(
+    (l) =>
+      Boolean(l) &&
+      typeof l.id === 'string' &&
+      isFiniteNum(l.timestamp) &&
+      Boolean(l.solid) &&
+      isFiniteNum(l.solid.moisture) &&
+      isFiniteNum(l.solid.temperature) &&
+      Boolean(l.liquid) &&
+      isFiniteNum(l.liquid.ph) &&
+      isFiniteNum(l.liquid.distanceCm) &&
+      Boolean(l.power) &&
+      isFiniteNum(l.power.powerW) &&
+      Boolean(l.actuators),
+  );
+  if (!logsValid) return false;
+
   const usersValid = c.users.every(
     (u) =>
       Boolean(u) &&
@@ -158,6 +176,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
   private heartbeatIntervalMs: number;
   private state: MockPersistedState;
   private disposed = false;
+  private lastNonce = 0;
 
   private authListeners = new Set<(user: UserProfile | null) => void>();
   private deviceListeners = new Set<(status: DeviceStatus) => void>();
@@ -200,6 +219,11 @@ export class MockMonitoringRepository implements MonitoringRepository {
 
   getMode(): DataSourceMode {
     return 'mock';
+  }
+
+  subscribeServerTimeOffset(callback: (offsetMs: number) => void): Unsubscribe {
+    callback(0);
+    return () => {};
   }
 
   private loadState(): MockPersistedState {
@@ -281,6 +305,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
     this.emitConfig();
     this.emitBatches();
     this.emitUsers();
+    this.emitAuth();
   }
 
   private toSimState(): SimulatorState {
@@ -354,13 +379,22 @@ export class MockMonitoringRepository implements MonitoringRepository {
     if (handle.ackId !== undefined) {
       clearTimeout(handle.ackId);
     }
-    this.pendingCommands.delete(key);
+    for (const k of handle.keys) {
+      if (this.pendingCommands.get(k) === handle) {
+        this.pendingCommands.delete(k);
+      }
+    }
     handle.reject(new Error(reason));
   }
 
   private cancelAllPendingCommands(reason: string): void {
-    const keys = Array.from(this.pendingCommands.keys());
-    for (const key of keys) {
+    const seen = new Set<PendingCommandHandle>();
+    for (const [key, handle] of Array.from(this.pendingCommands.entries())) {
+      if (seen.has(handle)) {
+        this.pendingCommands.delete(key);
+        continue;
+      }
+      seen.add(handle);
       this.cancelPendingCommand(key, reason);
     }
   }
@@ -462,7 +496,8 @@ export class MockMonitoringRepository implements MonitoringRepository {
       throw new Error('Perangkat Offline: tidak dapat membaca sensor manual saat ini.');
     }
 
-    const nonce = Date.now();
+    const nonce = Math.max(Date.now(), this.lastNonce + 1);
+    this.lastNonce = nonce;
     this.state.commands = {
       ...this.state.commands,
       readSensorNonce: nonce,
@@ -484,11 +519,15 @@ export class MockMonitoringRepository implements MonitoringRepository {
         reject(new Error('Pembacaan sensor manual timeout setelah 10 detik.'));
       }, this.commandTimeoutMs);
 
-      const handle: PendingCommandHandle = { timeoutId, reject };
+      const handle: PendingCommandHandle = { keys: [timerKey], timeoutId, reject };
       if (!this.state.simulateCommandTimeout) {
         handle.ackId = setTimeout(() => {
           clearTimeout(timeoutId);
           this.pendingCommands.delete(timerKey);
+          if (!this.state.device.ready) {
+            reject(new Error('Perangkat Offline: pembacaan sensor manual tidak mendapat respons.'));
+            return;
+          }
           const now = Date.now();
           this.state.device.lastHeartbeat = now;
           this.state.device.rtcTime = formatRtcWib(now);
@@ -521,7 +560,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
     patch: ActuatorCommandPatch,
     requestedBy: string,
   ): Promise<ActuatorReportedState> {
-    if (this.state.actuators.emergencyStop) {
+    if (this.state.actuators.emergencyStop || this.state.commands.emergencyStop) {
       throw new Error('Emergency Stop aktif: reset Emergency Stop sebelum mengontrol aktuator.');
     }
     if (!this.state.device.ready) {
@@ -576,12 +615,16 @@ export class MockMonitoringRepository implements MonitoringRepository {
         );
       }, this.commandTimeoutMs);
 
-      const handle: PendingCommandHandle = { timeoutId, reject };
+      const handle: PendingCommandHandle = { keys: domainKeys, timeoutId, reject };
       if (!this.state.simulateCommandTimeout) {
         handle.ackId = setTimeout(() => {
           clearTimeout(timeoutId);
           for (const k of domainKeys) {
             this.pendingCommands.delete(k);
+          }
+          if (!this.state.device.ready) {
+            reject(new Error('Perangkat Offline: perintah aktuator tidak mendapat konfirmasi.'));
+            return;
           }
           const ackNow = Date.now();
           this.state.device.lastHeartbeat = ackNow;
@@ -612,14 +655,21 @@ export class MockMonitoringRepository implements MonitoringRepository {
       requestedBy,
       requestedAt: now,
     };
-    const sim = evaluateStep(this.toSimState(), this.state.config, now, 0);
-    this.applySimState(sim);
-    this.appendCurrentLog('auto', now);
+    if (this.state.device.ready) {
+      const sim = evaluateStep(this.toSimState(), this.state.config, now, 0);
+      this.applySimState(sim);
+      this.appendCurrentLog('auto', now);
+    }
     this.saveState();
     this.emitTelemetry();
   }
 
   async resetEmergencyStop(requestedBy: string): Promise<void> {
+    if (!this.state.device.ready) {
+      throw new Error(
+        'Perangkat Offline: Reset Emergency Stop hanya dapat dilakukan setelah perangkat ESP32 kembali online.',
+      );
+    }
     const now = Date.now();
     this.state.commands = {
       ...this.state.commands,
@@ -639,8 +689,10 @@ export class MockMonitoringRepository implements MonitoringRepository {
     assertValidSystemConfig(config);
 
     this.state.config = { ...config };
-    const sim = evaluateStep(this.toSimState(), this.state.config, Date.now(), 0);
-    this.applySimState(sim);
+    if (this.state.device.ready) {
+      const sim = evaluateStep(this.toSimState(), this.state.config, Date.now(), 0);
+      this.applySimState(sim);
+    }
     this.saveState();
     this.emitConfig();
     this.emitTelemetry();
@@ -657,10 +709,17 @@ export class MockMonitoringRepository implements MonitoringRepository {
       );
     }
     assertValidCreateBatchInput(input);
+    const trimmedCode = input.code.trim();
+    const duplicateCode = this.state.batches.find(
+      (b) => b.code.trim().toLowerCase() === trimmedCode.toLowerCase(),
+    );
+    if (duplicateCode) {
+      throw new Error(`Kode Batch ${trimmedCode} sudah digunakan. Gunakan kode lain.`);
+    }
 
     const batch: Batch = {
-      id: `batch_${input.type}_${Date.now()}`,
-      code: input.code.trim(),
+      id: `batch_${input.type}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      code: trimmedCode,
       type: input.type,
       status: 'active',
       startDate: input.startDate,
@@ -672,6 +731,7 @@ export class MockMonitoringRepository implements MonitoringRepository {
       harvestYield: null,
       harvestUnit: input.inputUnit,
       createdBy: input.createdBy,
+      ...(input.createdByName?.trim() ? { createdByName: input.createdByName.trim() } : {}),
       notes: [],
     };
     this.state.batches = [batch, ...this.state.batches];
@@ -690,6 +750,9 @@ export class MockMonitoringRepository implements MonitoringRepository {
       throw new Error('Batch Produksi tidak ditemukan.');
     }
     const target = this.state.batches[idx];
+    if (target.status !== 'active') {
+      throw new Error('Batch Produksi yang sudah diarsipkan tidak dapat ditambahkan catatan.');
+    }
     const updated: Batch = {
       ...target,
       notes: [
@@ -714,13 +777,16 @@ export class MockMonitoringRepository implements MonitoringRepository {
       throw new Error('Batch Produksi tidak ditemukan.');
     }
     const target = this.state.batches[idx];
+    if (target.status !== 'active') {
+      throw new Error('Hanya Batch Produksi yang masih aktif yang dapat dipanen.');
+    }
     assertValidHarvestBatchInput(input, target.startDate);
     const notes = [...target.notes];
     if (input.harvestNote && input.harvestNote.trim()) {
       notes.push({
-        id: `note_harvest_${Date.now()}`,
+        id: `note_harvest_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         timestamp: input.actualHarvestDate,
-        author: input.author ?? target.createdBy,
+        author: input.author ?? target.createdByName ?? target.createdBy,
         text: `Panen: ${input.harvestNote.trim()}`,
       });
     }
@@ -743,13 +809,16 @@ export class MockMonitoringRepository implements MonitoringRepository {
       throw new Error('Batch Produksi tidak ditemukan.');
     }
     const target = this.state.batches[idx];
+    if (target.status !== 'active') {
+      throw new Error('Hanya Batch Produksi yang masih aktif yang dapat dibatalkan.');
+    }
     const now = Date.now();
     const notes = [...target.notes];
     if (reason && reason.trim()) {
       notes.push({
-        id: `note_cancel_${now}`,
+        id: `note_cancel_${now}_${Math.random().toString(36).slice(2, 6)}`,
         timestamp: now,
-        author: author ?? target.createdBy,
+        author: author ?? target.createdByName ?? target.createdBy,
         text: `Dibatalkan: ${reason.trim()}`,
       });
     }
@@ -775,33 +844,53 @@ export class MockMonitoringRepository implements MonitoringRepository {
 
   async upsertUser(input: UpsertUserInput): Promise<UserProfile> {
     const email = input.email.trim().toLowerCase();
-    if (!input.name.trim() || !email) {
+    const name = input.name.trim();
+    if (!name || !email) {
       throw new Error('Nama dan email pengguna wajib diisi.');
     }
 
-    const existingIdx = this.state.users.findIndex(
-      (u) => (input.uid && u.uid === input.uid) || u.email.toLowerCase() === email,
-    );
-
-    if (existingIdx >= 0) {
-      const existing = this.state.users[existingIdx];
-      const updated: StoredMockUser = {
-        ...existing,
-        name: input.name.trim(),
-        email,
-        role: input.role,
-        active: input.active,
-        password: input.password && input.password.trim() ? input.password : existing.password,
-      };
-      this.state.users[existingIdx] = updated;
-      this.saveState();
-      this.emitUsers();
-      return toPublicUser(updated);
+    if (input.uid) {
+      const existingIdx = this.state.users.findIndex((u) => u.uid === input.uid);
+      if (existingIdx >= 0) {
+        const existing = this.state.users[existingIdx];
+        if (
+          this.state.currentUserUid === existing.uid &&
+          (input.role !== 'admin' || !input.active)
+        ) {
+          throw new Error('Admin tidak dapat menonaktifkan atau menurunkan peran akunnya sendiri.');
+        }
+        const emailConflict = this.state.users.find(
+          (u) => u.uid !== existing.uid && u.email.toLowerCase() === email,
+        );
+        if (emailConflict) {
+          throw new Error(`Email ${email} sudah digunakan oleh akun lain.`);
+        }
+        const updated: StoredMockUser = {
+          ...existing,
+          name,
+          email,
+          role: input.role,
+          active: input.active,
+          password: input.password && input.password.trim() ? input.password : existing.password,
+        };
+        this.state.users[existingIdx] = updated;
+        this.saveState();
+        this.emitUsers();
+        if (this.state.currentUserUid === updated.uid) {
+          this.emitAuth();
+        }
+        return toPublicUser(updated);
+      }
+    } else {
+      const duplicate = this.state.users.find((u) => u.email.toLowerCase() === email);
+      if (duplicate) {
+        throw new Error(`Email ${email} sudah terdaftar pada akun ${duplicate.name}.`);
+      }
     }
 
     const created: StoredMockUser = {
-      uid: input.uid ?? `uid_user_${Date.now()}`,
-      name: input.name.trim(),
+      uid: input.uid ?? `uid_user_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      name,
       email,
       role: input.role,
       active: input.active,
@@ -819,15 +908,19 @@ export class MockMonitoringRepository implements MonitoringRepository {
       throw new Error('Akun pengguna tidak ditemukan.');
     }
     this.state.users[idx] = { ...this.state.users[idx], active };
+    if (!active && this.state.currentUserUid === uid) {
+      this.state.currentUserUid = null;
+    }
     this.saveState();
     this.emitUsers();
-    if (!active && this.state.currentUserUid === uid) {
-      this.emitAuth();
-    }
+    this.emitAuth();
     return toPublicUser(this.state.users[idx]);
   }
 
   async triggerSimulationScenario(scenario: SimulationScenario): Promise<void> {
+    if (scenario === 'device_offline') {
+      this.cancelAllPendingCommands('Perangkat Offline: perintah tertunda dibatalkan.');
+    }
     const now = Date.now();
     const sim = applyScenario(this.toSimState(), scenario, this.state.config, now);
     this.applySimState(sim);
@@ -848,7 +941,8 @@ export class MockMonitoringRepository implements MonitoringRepository {
     this.cancelAllPendingCommands('Data simulasi di-reset ke kondisi awal.');
     const activeUid = this.state.currentUserUid;
     this.state = createSeedState();
-    this.state.currentUserUid = activeUid;
+    const stillExists = activeUid ? this.state.users.some((u) => u.uid === activeUid) : false;
+    this.state.currentUserUid = stillExists ? activeUid : null;
     this.saveState();
     this.emitAll();
   }

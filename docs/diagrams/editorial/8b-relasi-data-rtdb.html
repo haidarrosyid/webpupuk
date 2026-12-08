@@ -121,7 +121,7 @@
     <div class="diagram-container">
       <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="rtdb-er-8b-title rtdb-er-8b-desc">
         <title id="rtdb-er-8b-title">Relasi Logis dan Kontrak Sinkronisasi Firebase RTDB</title>
-        <desc id="rtdb-er-8b-desc">Model relasi delapan node Firebase RTDB yang menunjukkan referensi UID pengguna, kontrak desired-versus-reported aktuator, handshake nonce baca manual, dan kueri log terindeks.</desc>
+        <desc id="rtdb-er-8b-desc">Model relasi delapan node Firebase RTDB yang menunjukkan referensi UID pengguna, kontrak desired-versus-reported aktuator, handshake nonce Baca Sensor Manual, dan kueri log terindeks.</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3E5549"/></marker>
           <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#137035"/></marker>
@@ -260,7 +260,7 @@
         <text x="1228" y="142" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">srvTS</text>
         <text x="1056" y="160" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">rtcTime</text>
         <text x="1228" y="160" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">WIB str</text>
-        <text x="1056" y="178" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">firmwareVer</text>
+        <text x="1056" y="178" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">firmwareVersion</text>
         <text x="1228" y="178" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">string</text>
         <rect x="40" y="352" width="252" height="232" rx="6" fill="#F4F8F5"/>
         <rect x="40" y="352" width="252" height="232" rx="6" fill="#FFFFFF" stroke="#0F1F16" stroke-width="1"/>
@@ -279,11 +279,11 @@
         <text x="280" y="464" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">act|har|can</text>
         <text x="52" y="482" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">startDate</text>
         <text x="280" y="482" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">epochMs</text>
-        <text x="52" y="500" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">targetHarvest</text>
+        <text x="52" y="500" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">targetHarvestDate</text>
         <text x="280" y="500" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">epochMs</text>
-        <text x="52" y="518" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">actualHarvest?</text>
+        <text x="52" y="518" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">actualHarvestDate?</text>
         <text x="280" y="518" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">epochMs</text>
-        <text x="52" y="536" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">-&gt; createdBy</text>
+        <text x="52" y="536" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">-&gt; createdBy/Name?</text>
         <text x="280" y="536" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">uid FK</text>
         <text x="52" y="554" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">notes/{id}</text>
         <text x="280" y="554" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">composed</text>
@@ -317,15 +317,15 @@
         <text x="716" y="384" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif">/sensors/latest</text>
         <text x="716" y="410" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">timestamp</text>
         <text x="932" y="410" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">epochMs</text>
-        <text x="716" y="428" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">ackReadNonce?</text>
+        <text x="716" y="428" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">ackReadSensorNonce?</text>
         <text x="932" y="428" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">number</text>
         <text x="716" y="446" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">solid.N/P/K</text>
         <text x="932" y="446" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">mg/kg</text>
-        <text x="716" y="464" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">solid.moist</text>
+        <text x="716" y="464" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">solid.moisture</text>
         <text x="932" y="464" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">%</text>
         <text x="716" y="482" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">liquid.ph</text>
         <text x="932" y="482" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">0-14</text>
-        <text x="716" y="500" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">liquid.distCm</text>
+        <text x="716" y="500" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">liquid.distanceCm</text>
         <text x="932" y="500" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">cm-&gt;L</text>
         <text x="716" y="518" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">power.W/kWh</text>
         <text x="932" y="518" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">meter</text>
@@ -336,19 +336,19 @@
         <line x1="1028" y1="392" x2="1240" y2="392" stroke="#B5C9BD" stroke-width="1"/>
         <text x="1040" y="368" fill="#475E52" font-size="8" font-family="'Fira Code', ui-monospace, monospace" letter-spacing="0.12em">ENTITY · SINGLETON</text>
         <text x="1040" y="384" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif">/config</text>
-        <text x="1040" y="410" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">moistureThr</text>
+        <text x="1040" y="410" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">moistureThreshold</text>
         <text x="1228" y="410" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">50 %</text>
         <text x="1040" y="428" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">phMin</text>
         <text x="1228" y="428" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">6.0</text>
         <text x="1040" y="446" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">phMax</text>
         <text x="1228" y="446" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">8.0</text>
-        <text x="1040" y="464" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">tankEmptyCm</text>
+        <text x="1040" y="464" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">tankEmptyDistanceCm</text>
         <text x="1228" y="464" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">120 cm</text>
-        <text x="1040" y="482" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">tankFullCm</text>
+        <text x="1040" y="482" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">tankFullDistanceCm</text>
         <text x="1228" y="482" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">20 cm</text>
-        <text x="1040" y="500" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">tankCapL</text>
+        <text x="1040" y="500" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">tankCapacityLiters</text>
         <text x="1228" y="500" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">200 L</text>
-        <text x="1040" y="518" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">staleSec</text>
+        <text x="1040" y="518" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">staleTimeoutSec</text>
         <text x="1228" y="518" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="end">60 dtk</text>
         <line x1="40" y1="672" x2="1240" y2="672" stroke="rgba(15,31,22,0.14)" stroke-width="0.8"/>
         <text x="40" y="688" fill="#3E5549" font-size="8" font-family="'Fira Code', ui-monospace, monospace" letter-spacing="0.14em">LEGENDA</text>
@@ -387,12 +387,12 @@
           <span class="card-dot ink"></span>
           <h3>Batch &amp; Riwayat Sensor</h3>
         </div>
-        <ul><li>Sub-node notes/{noteId} hidup terkomposisi di dalam /batches/{batchId}.</li><li>Rentang waktu batch memfilter /sensorLogs melalui indeks timestamp untuk ekspor CSV.</li></ul>
+        <ul><li>Sub-node notes/{noteId} hidup terkomposisi di dalam /batches/{batchId}.</li><li>Rentang waktu batch memfilter /sensorLogs melalui indeks timestamp untuk Export CSV.</li></ul>
       </div>
     </section>
     <footer class="footer">
       <span>TPST UNDIP · Sistem Monitoring &amp; Kontrol Fermentasi Pupuk Organik</span>
-      <span>Profil: tpst-undip · Sumber: src/services/firebasePaths.ts &amp; database.rules.json</span>
+      <span>Profil: tpst-undip · Sumber: src/config/firebasePaths.ts &amp; database.rules.json</span>
     </footer>
   </div>
 </body>

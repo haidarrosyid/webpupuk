@@ -19,9 +19,14 @@ export function useDialogFocusTrap({
   onClose,
 }: UseDialogFocusTrapOptions): void {
   const openerRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
 
     openerRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -38,6 +43,7 @@ export function useDialogFocusTrap({
     }
 
     return () => {
+      document.body.style.overflow = prevOverflow;
       const opener = openerRef.current;
       openerRef.current = null;
       if (opener && opener.isConnected) {
@@ -52,7 +58,7 @@ export function useDialogFocusTrap({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !disableEscape) {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -82,5 +88,5 @@ export function useDialogFocusTrap({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, disableEscape, onClose, dialogRef]);
+  }, [open, disableEscape, dialogRef]);
 }

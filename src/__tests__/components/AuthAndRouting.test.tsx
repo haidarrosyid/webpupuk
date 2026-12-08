@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../../App';
+import type { AppEnv } from '../../config/env';
 import { AuthProvider, useAuth } from '../../contexts/AuthContext';
 import { MonitoringProvider } from '../../contexts/MonitoringContext';
 import { MockMonitoringRepository } from '../../services/mock/MockMonitoringRepository';
@@ -163,5 +164,70 @@ describe('Auth, RBAC Routing, and AppShell', () => {
       expect(disposeSpy).toHaveBeenCalledTimes(1);
     });
     repo2.dispose();
+  });
+
+  it('shows Kembali ke Mode Simulasi on /login when switched to firebase in non-locked dev mode and hides it when production-locked', async () => {
+    const makeRepo = () =>
+      new MockMonitoringRepository({
+        storage: createMemoryStorage(),
+        commandAckDelayMs: 10,
+        heartbeatIntervalMs: 0,
+      });
+    const firebaseMockRepo = makeRepo();
+    vi.spyOn(firebaseMockRepo, 'getMode').mockReturnValue('firebase');
+    const mockFallbackRepo = makeRepo();
+
+    const nonLockedEnv: AppEnv = {
+      dataSource: 'mock',
+      firebase: {
+        apiKey: 'k',
+        authDomain: 'a.firebaseapp.com',
+        databaseURL: 'https://a.firebasedatabase.app',
+        projectId: 'p',
+        storageBucket: 'b',
+        messagingSenderId: 'm',
+        appId: 'i',
+      },
+    };
+
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/login']}>
+        <AuthProvider
+          initialRepository={firebaseMockRepo}
+          envOverride={nonLockedEnv}
+          repositoryFactory={() => mockFallbackRepo}
+        >
+          <AppRoutes />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    const backBtn = await screen.findByRole('button', { name: 'Kembali ke Mode Simulasi' });
+    expect(screen.queryByRole('button', { name: 'Admin (Akses Penuh)' })).not.toBeInTheDocument();
+
+    await user.click(backBtn);
+
+    expect(await screen.findByRole('button', { name: 'Admin (Akses Penuh)' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Kembali ke Mode Simulasi' })).not.toBeInTheDocument();
+    unmount();
+
+    const lockedRepo = makeRepo();
+    vi.spyOn(lockedRepo, 'getMode').mockReturnValue('firebase');
+    const lockedEnv: AppEnv = { ...nonLockedEnv, dataSource: 'firebase' };
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <AuthProvider initialRepository={lockedRepo} envOverride={lockedEnv}>
+          <AppRoutes />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole('heading', { name: 'Masuk ke Akun TPST' });
+    expect(screen.queryByRole('button', { name: 'Kembali ke Mode Simulasi' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Admin (Akses Penuh)' })).not.toBeInTheDocument();
+    firebaseMockRepo.dispose();
+    mockFallbackRepo.dispose();
+    lockedRepo.dispose();
   });
 });

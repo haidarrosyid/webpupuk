@@ -2,36 +2,212 @@
   "rules": {
     ".read": false,
     ".write": false,
+
+    "deviceAuth": {
+      ".read": false,
+      ".write": false
+    },
+
     "device": {
-      ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true"
+      "status": {
+        ".read": "auth != null && (root.child('users/' + auth.uid + '/active').val() === true || root.child('deviceAuth/' + auth.uid).val() === true)",
+        ".write": "auth != null && root.child('deviceAuth/' + auth.uid).val() === true && newData.exists()",
+        ".validate": "newData.hasChildren(['ready', 'errorMessage', 'lastHeartbeat', 'rtcTime', 'firmwareVersion'])",
+        "ready": { ".validate": "newData.isBoolean()" },
+        "errorMessage": { ".validate": "newData.isString() && newData.val().length <= 256" },
+        "lastHeartbeat": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 5000" },
+        "rtcTime": { ".validate": "newData.isString() && newData.val().length <= 64" },
+        "firmwareVersion": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 32" },
+        "$other": { ".validate": false }
+      },
+      "$other": { ".validate": false }
     },
+
     "sensors": {
-      ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true"
+      "latest": {
+        ".read": "auth != null && (root.child('users/' + auth.uid + '/active').val() === true || root.child('deviceAuth/' + auth.uid).val() === true)",
+        ".write": "auth != null && root.child('deviceAuth/' + auth.uid).val() === true && newData.exists()",
+        ".validate": "newData.hasChildren(['timestamp', 'source', 'solid', 'liquid', 'power'])",
+        "timestamp": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 5000" },
+        "ackReadSensorNonce": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "source": { ".validate": "newData.isString() && (newData.val() === 'manual' || newData.val() === 'auto' || newData.val() === 'periodic')" },
+        "solid": {
+          ".validate": "newData.hasChildren(['nitrogen', 'phosphorus', 'potassium', 'temperature', 'moisture'])",
+          "nitrogen": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
+          "phosphorus": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
+          "potassium": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
+          "temperature": { ".validate": "newData.isNumber() && newData.val() >= -20 && newData.val() <= 150" },
+          "moisture": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+          "ec": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50000" },
+          "$other": { ".validate": false }
+        },
+        "liquid": {
+          ".validate": "newData.hasChildren(['ph', 'tds', 'distanceCm'])",
+          "ph": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 14" },
+          "tds": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50000" },
+          "distanceCm": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
+          "$other": { ".validate": false }
+        },
+        "power": {
+          ".validate": "newData.hasChildren(['voltageV', 'currentA', 'powerW', 'energyKwh'])",
+          "voltageV": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500" },
+          "currentA": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 200" },
+          "powerW": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+          "energyKwh": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000" },
+          "$other": { ".validate": false }
+        },
+        "$other": { ".validate": false }
+      },
+      "$other": { ".validate": false }
     },
+
     "actuators": {
-      ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true"
+      "reported": {
+        ".read": "auth != null && (root.child('users/' + auth.uid + '/active').val() === true || root.child('deviceAuth/' + auth.uid).val() === true)",
+        ".write": "auth != null && root.child('deviceAuth/' + auth.uid).val() === true && newData.exists()",
+        ".validate": "newData.hasChildren(['shredder', 'waterPump', 'mixerMode', 'mixerRunning', 'mixerTimerRemainingSec', 'dosingPhUp', 'dosingPhDown', 'emergencyStop', 'updatedAt'])",
+        "shredder": { ".validate": "newData.isBoolean()" },
+        "waterPump": { ".validate": "newData.isBoolean()" },
+        "mixerMode": { ".validate": "newData.isString() && (newData.val() === 'AUTO' || newData.val() === 'MANUAL')" },
+        "mixerRunning": { ".validate": "newData.isBoolean()" },
+        "mixerTimerRemainingSec": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400" },
+        "dosingPhUp": { ".validate": "newData.isBoolean()" },
+        "dosingPhDown": { ".validate": "newData.isBoolean()" },
+        "emergencyStop": { ".validate": "newData.isBoolean()" },
+        "updatedAt": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 5000" },
+        "$other": { ".validate": false }
+      },
+      "$other": { ".validate": false }
     },
+
     "commands": {
-      ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true",
-      ".write": "auth != null && root.child('users/' + auth.uid + '/active').val() === true"
+      ".read": "auth != null && (root.child('users/' + auth.uid + '/active').val() === true || root.child('deviceAuth/' + auth.uid).val() === true)",
+      ".write": "auth != null && root.child('users/' + auth.uid + '/active').val() === true && newData.exists()",
+      ".validate": "newData.hasChildren(['requestedBy', 'requestedAt']) && newData.child('requestedBy').val() === auth.uid && newData.child('requestedAt').val() === now && (!data.child('readSensorNonce').exists() || newData.child('readSensorNonce').exists()) && (!data.child('shredder').exists() || newData.child('shredder').exists()) && (!data.child('mixerMode').exists() || newData.child('mixerMode').exists()) && (!data.child('mixerManualRun').exists() || newData.child('mixerManualRun').exists()) && (!data.child('emergencyStop').exists() || newData.child('emergencyStop').exists()) && !(newData.child('emergencyStop').val() === true && (newData.child('shredder').val() === true || newData.child('mixerManualRun').val() === true)) && !(newData.child('mixerMode').val() === 'AUTO' && newData.child('mixerManualRun').val() === true)",
+      "readSensorNonce": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+      "shredder": { ".validate": "newData.isBoolean()" },
+      "mixerMode": { ".validate": "newData.isString() && (newData.val() === 'AUTO' || newData.val() === 'MANUAL')" },
+      "mixerManualRun": { ".validate": "newData.isBoolean()" },
+      "emergencyStop": { ".validate": "newData.isBoolean()" },
+      "requestedBy": { ".validate": "newData.isString() && newData.val() === auth.uid" },
+      "requestedAt": { ".validate": "newData.isNumber() && newData.val() === now" },
+      "$other": { ".validate": false }
     },
+
     "batches": {
       ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true",
-      ".write": "auth != null && root.child('users/' + auth.uid + '/active').val() === true"
+      "$batchId": {
+        ".write": "auth != null && root.child('users/' + auth.uid + '/active').val() === true && !data.exists() && newData.exists()",
+        ".validate": "$batchId.length >= 1 && $batchId.length <= 64 && newData.hasChildren(['id', 'code', 'type', 'status', 'startDate', 'targetHarvestDate', 'inputMaterialDesc', 'inputAmount', 'inputUnit', 'harvestUnit', 'createdBy']) && newData.child('id').val() === $batchId && newData.child('targetHarvestDate').val() > newData.child('startDate').val() && ((newData.child('type').val() === 'solid' && newData.child('inputUnit').val() === 'kg' && newData.child('harvestUnit').val() === 'kg') || (newData.child('type').val() === 'liquid' && newData.child('inputUnit').val() === 'L' && newData.child('harvestUnit').val() === 'L')) && ((!data.exists() && newData.child('status').val() === 'active' && !newData.child('actualHarvestDate').exists() && !newData.child('harvestYield').exists()) || (data.exists() && newData.child('status').val() === 'active' && !newData.child('actualHarvestDate').exists() && !newData.child('harvestYield').exists()) || (data.exists() && newData.child('status').val() === 'harvested' && newData.child('actualHarvestDate').isNumber() && newData.child('actualHarvestDate').val() >= newData.child('startDate').val() && newData.child('harvestYield').isNumber() && newData.child('harvestYield').val() >= 0) || (data.exists() && newData.child('status').val() === 'cancelled' && newData.child('actualHarvestDate').isNumber() && newData.child('actualHarvestDate').val() > 0 && !newData.child('harvestYield').exists()))",
+        "id": { ".validate": "newData.isString() && newData.val() === $batchId && (!data.exists() || newData.val() === data.val())" },
+        "code": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40 && (!data.exists() || newData.val() === data.val())" },
+        "type": { ".validate": "newData.isString() && (newData.val() === 'solid' || newData.val() === 'liquid') && (!data.exists() || newData.val() === data.val())" },
+        "status": {
+          ".write": "auth != null && root.child('users/' + auth.uid + '/active').val() === true && data.val() === 'active' && newData.exists()",
+          ".validate": "newData.isString() && (newData.val() === 'active' || newData.val() === 'harvested' || newData.val() === 'cancelled')"
+        },
+        "startDate": { ".validate": "newData.isNumber() && newData.val() > 0 && (!data.exists() || newData.val() === data.val())" },
+        "targetHarvestDate": { ".validate": "newData.isNumber() && newData.val() > 0 && (!data.exists() || newData.val() === data.val())" },
+        "actualHarvestDate": {
+          ".write": "auth != null && root.child('users/' + auth.uid + '/active').val() === true && data.parent().child('status').val() === 'active' && newData.exists()",
+          ".validate": "newData.isNumber() && newData.val() > 0"
+        },
+        "inputMaterialDesc": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 500 && (!data.exists() || newData.val() === data.val())" },
+        "inputAmount": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 1000000 && (!data.exists() || newData.val() === data.val())" },
+        "inputUnit": { ".validate": "newData.isString() && (newData.val() === 'kg' || newData.val() === 'L') && (!data.exists() || newData.val() === data.val())" },
+        "harvestYield": {
+          ".write": "auth != null && root.child('users/' + auth.uid + '/active').val() === true && data.parent().child('status').val() === 'active' && newData.exists()",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+        },
+        "harvestUnit": { ".validate": "newData.isString() && (newData.val() === 'kg' || newData.val() === 'L') && (!data.exists() || newData.val() === data.val())" },
+        "createdBy": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128 && (!data.exists() ? newData.val() === auth.uid : newData.val() === data.val())" },
+        "createdByName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100 && (!data.exists() ? newData.val() === root.child('users/' + auth.uid + '/name').val() : newData.val() === data.val())" },
+        "notes": {
+          "$noteId": {
+            ".write": "auth != null && root.child('users/' + auth.uid + '/active').val() === true && data.parent().parent().child('status').val() === 'active' && !data.exists() && newData.exists()",
+            ".validate": "$noteId.length >= 1 && $noteId.length <= 64 && newData.hasChildren(['id', 'timestamp', 'author', 'text']) && (!data.exists() || (newData.child('id').val() === data.child('id').val() && newData.child('timestamp').val() === data.child('timestamp').val() && newData.child('author').val() === data.child('author').val() && newData.child('text').val() === data.child('text').val()))",
+            "id": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 64" },
+            "timestamp": { ".validate": "newData.isNumber() && newData.val() > 0" },
+            "author": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100 && (data.exists() || newData.val() === root.child('users/' + auth.uid + '/name').val() || newData.val() === auth.uid)" },
+            "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 500" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
     },
+
     "sensorLogs": {
-      ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true",
-      ".indexOn": ["timestamp"]
+      ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true && query.orderByChild === 'timestamp' && query.limitToLast != null && query.limitToLast <= 2000",
+      ".indexOn": ["timestamp"],
+      "$logId": {
+        ".write": "auth != null && root.child('deviceAuth/' + auth.uid).val() === true && !data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['timestamp', 'source', 'solid', 'liquid', 'power', 'actuators'])",
+        "timestamp": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= now + 5000" },
+        "source": { ".validate": "newData.isString() && (newData.val() === 'manual' || newData.val() === 'auto' || newData.val() === 'periodic')" },
+        "solid": {
+          ".validate": "newData.hasChildren(['nitrogen', 'phosphorus', 'potassium', 'temperature', 'moisture'])",
+          "nitrogen": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
+          "phosphorus": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
+          "potassium": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000" },
+          "temperature": { ".validate": "newData.isNumber() && newData.val() >= -20 && newData.val() <= 150" },
+          "moisture": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+          "ec": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50000" },
+          "$other": { ".validate": false }
+        },
+        "liquid": {
+          ".validate": "newData.hasChildren(['ph', 'tds', 'distanceCm'])",
+          "ph": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 14" },
+          "tds": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 50000" },
+          "distanceCm": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
+          "$other": { ".validate": false }
+        },
+        "power": {
+          ".validate": "newData.hasChildren(['voltageV', 'currentA', 'powerW', 'energyKwh'])",
+          "voltageV": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500" },
+          "currentA": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 200" },
+          "powerW": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+          "energyKwh": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000" },
+          "$other": { ".validate": false }
+        },
+        "actuators": {
+          ".validate": "newData.hasChildren(['shredder', 'waterPump', 'mixerRunning', 'dosingPhUp', 'dosingPhDown'])",
+          "shredder": { ".validate": "newData.isBoolean()" },
+          "waterPump": { ".validate": "newData.isBoolean()" },
+          "mixerRunning": { ".validate": "newData.isBoolean()" },
+          "dosingPhUp": { ".validate": "newData.isBoolean()" },
+          "dosingPhDown": { ".validate": "newData.isBoolean()" },
+          "$other": { ".validate": false }
+        },
+        "$other": { ".validate": false }
+      }
     },
+
     "config": {
-      ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true",
-      ".write": "auth != null && root.child('users/' + auth.uid + '/active').val() === true && root.child('users/' + auth.uid + '/role').val() === 'admin'"
+      ".read": "auth != null && (root.child('users/' + auth.uid + '/active').val() === true || root.child('deviceAuth/' + auth.uid).val() === true)",
+      ".write": "auth != null && root.child('users/' + auth.uid + '/active').val() === true && root.child('users/' + auth.uid + '/role').val() === 'admin' && newData.exists()",
+      ".validate": "newData.hasChildren(['moistureThreshold', 'phMin', 'phMax', 'tankEmptyDistanceCm', 'tankFullDistanceCm', 'tankCapacityLiters', 'staleTimeoutSec']) && newData.child('phMin').val() < newData.child('phMax').val() && newData.child('tankEmptyDistanceCm').val() > newData.child('tankFullDistanceCm').val()",
+      "moistureThreshold": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+      "phMin": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 14" },
+      "phMax": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 14" },
+      "tankFullDistanceCm": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" },
+      "tankEmptyDistanceCm": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 1000" },
+      "tankCapacityLiters": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 100000" },
+      "staleTimeoutSec": { ".validate": "newData.isNumber() && newData.val() >= 10 && newData.val() <= 86400" },
+      "$other": { ".validate": false }
     },
+
     "users": {
       ".read": "auth != null && root.child('users/' + auth.uid + '/active').val() === true && root.child('users/' + auth.uid + '/role').val() === 'admin'",
       "$uid": {
-        ".read": "auth != null && ($uid === auth.uid || (root.child('users/' + auth.uid + '/active').val() === true && root.child('users/' + auth.uid + '/role').val() === 'admin'))",
-        ".write": "auth != null && root.child('users/' + auth.uid + '/active').val() === true && root.child('users/' + auth.uid + '/role').val() === 'admin'"
+        ".read": "auth != null && $uid === auth.uid",
+        ".write": "auth != null && root.child('users/' + auth.uid + '/active').val() === true && root.child('users/' + auth.uid + '/role').val() === 'admin' && newData.exists()",
+        ".validate": "$uid.length >= 1 && $uid.length <= 128 && newData.hasChildren(['name', 'email', 'role', 'active']) && ($uid !== auth.uid || (newData.child('role').val() === 'admin' && newData.child('active').val() === true))",
+        "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100" },
+        "email": { ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 254 && newData.val().matches(/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/)" },
+        "role": { ".validate": "newData.isString() && (newData.val() === 'admin' || newData.val() === 'operator')" },
+        "active": { ".validate": "newData.isBoolean()" },
+        "$other": { ".validate": false }
       }
     }
   }

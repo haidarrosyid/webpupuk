@@ -213,4 +213,37 @@ describe('DashboardPage', () => {
     expect(shredderBtn).toHaveFocus();
     repo.dispose();
   });
+
+  it('Offline E-Stop Latch: locks RTDB Pending ACK while offline, updates Dosing/Mixer copy, and closes open safety modal when device goes offline', async () => {
+    const user = userEvent.setup();
+    const { repo } = await renderDashboard();
+
+    // Verify Motor Pengaduk MANUAL + OFF still displays Override Manual Aktif
+    await user.click(await screen.findByRole('button', { name: /^Manual$/i }));
+    expect(await screen.findByText(/Override Manual Aktif/i)).toBeInTheDocument();
+
+    // Open safety ConfirmModal for shredder, then force device_offline -> modal must auto-close
+    await user.click(screen.getByRole('button', { name: /Nyalakan Pencacah/i }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    await act(async () => {
+      await repo.triggerSimulationScenario('device_offline');
+    });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    // Press Emergency Stop while offline -> Pending ACK / E-Stop Terkunci (Offline)
+    await user.click(screen.getByRole('button', { name: /Emergency Stop/i }));
+
+    expect(await screen.findByText(/E-Stop Terkunci di RTDB/i)).toBeInTheDocument();
+    const lockedBtn = screen.getByRole('button', { name: /E-Stop Terkunci \(Offline\)/i });
+    expect(lockedBtn).toBeDisabled();
+    expect(screen.getByText(/Emergency Stop Terkunci \(RTDB\)/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/DIHENTIKAN \(E-Stop\)/i)).toHaveLength(2);
+    expect(
+      screen.getByText(/Reset tersedia setelah perangkat ESP32 kembali online/i),
+    ).toBeInTheDocument();
+    // Must NOT show false yellow command-failure banner
+    expect(screen.queryByText(/Gagal Eksekusi Perintah/i)).not.toBeInTheDocument();
+
+    repo.dispose();
+  });
 });

@@ -23,7 +23,7 @@ const dbMocks = vi.hoisted(() => ({
 const authMocks = vi.hoisted(() => ({
   signInWithEmailAndPassword: vi.fn(),
   signOut: vi.fn().mockResolvedValue(undefined),
-  onAuthStateChanged: vi.fn(() => vi.fn()),
+  onAuthStateChanged: vi.fn((_auth?: unknown, _cb?: unknown) => vi.fn()),
 }));
 
 vi.mock('firebase/database', () => dbMocks);
@@ -384,6 +384,175 @@ describe('FirebaseMonitoringRepository', () => {
     });
     expect(list.find((u) => u.uid === 'uid_a')?.active).toBe(true);
     expect(list.find((u) => u.uid === 'uid_b')?.active).toBe(false);
+
+    repo.dispose();
+  });
+
+  it('prevents rogue rollback when Emergency Stop fires while sendActuatorCommand update() is still in-flight', async () => {
+    let resolveInFlightUpdate: (() => void) | null = null;
+    dbMocks.update.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveInFlightUpdate = resolve;
+        }),
+    );
+
+    const repo = new FirebaseMonitoringRepository(mockAuth, mockDb, 10_000);
+    // Simulate shredder currently ON in reported state
+    dbMocks.onValue.mockImplementationOnce((_refObj: unknown, cb: (snap: unknown) => void) => {
+      cb({
+        exists: () => true,
+        val: () => ({ shredder: true, emergencyStop: false }),
+      });
+      return vi.fn();
+    });
+    repo.subscribeActuators(() => {});
+
+    // Start turning shredder OFF while update() is in-flight
+    const cmdPromise = repo.sendActuatorCommand({ shredder: false }, 'uid_op');
+    const cmdErr = cmdPromise.catch((e: unknown) => e);
+
+    // Operator slams Emergency Stop BEFORE first update() settles
+    await repo.triggerEmergencyStop('uid_op');
+    const updateCountAfterEstop = dbMocks.update.mock.calls.length;
+
+    // Now the in-flight update resolves
+    resolveInFlightUpdate!();
+    expect(await cmdErr).toBeInstanceOf(Error);
+
+    // Advance past 10s rollback window: NO rogue rollback writing shredder=true may fire!
+    await vi.advanceTimersByTimeAsync(11_000);
+    expect(dbMocks.update.mock.calls.length).toBe(updateCountAfterEstop);
+    repo.dispose();
+  });
+
+  it('propagates mid-session active=false revocation & live role changes via onValue in subscribeAuth and reads .info/serverTimeOffset', () => {
+    let authCb: ((u: { uid: string; email: string } | null) => void) | null = null;
+    let profileCb: ((snap: unknown) => void) | null = null;
+    let offsetCb: ((snap: unknown) => void) | null = null;
+
+    authMocks.onAuthStateChanged.mockImplementationOnce((_a: unknown, cb: unknown) => {
+      authCb = cb as typeof authCb;
+      return vi.fn();
+    });
+    dbMocks.onValue.mockImplementation((refObj: { path: string }, cb: (snap: unknown) => void) => {
+      if (refObj.path === FIREBASE_PATHS.userById('uid_live')) {
+        profileCb = cb;
+      } else if (refObj.path === '.info/serverTimeOffset') {
+        offsetCb = cb;
+      }
+      return vi.fn();
+    });
+
+    const repo = new FirebaseMonitoringRepository(mockAuth, mockDb);
+    const seenUsers: Array<{ role: string } | null> = [];
+    repo.subscribeAuth((u) => seenUsers.push(u));
+
+    let seenOffset = 0;
+    repo.subscribeServerTimeOffset((o) => {
+      seenOffset = o;
+    });
+    offsetCb!({ exists: () => true, val: () => 4500 });
+    expect(seenOffset).toBe(4500);
+
+    // User signs in as operator
+    authCb!({ uid: 'uid_live', email: 'op@tpst.id' });
+    profileCb!({
+      exists: () => true,
+      val: () => ({ name: 'Op', email: 'op@tpst.id', role: 'operator', active: true }),
+    });
+    expect(seenUsers[seenUsers.length - 1]?.role).toBe('operator');
+
+    // Admin promotes role live
+    profileCb!({
+      exists: () => true,
+      val: () => ({ name: 'Op', email: 'op@tpst.id', role: 'admin', active: true }),
+    });
+    expect(seenUsers[seenUsers.length - 1]?.role).toBe('admin');
+
+    // Admin revokes account mid-session -> immediate signOut + null user
+    authMocks.signOut.mockClear();
+    profileCb!({
+      exists: () => true,
+      val: () => ({ name: 'Op', email: 'op@tpst.id', role: 'admin', active: false }),
+    });
+    expect(authMocks.signOut).toHaveBeenCalled();
+    expect(seenUsers[seenUsers.length - 1]).toBeNull();
+    repo.dispose();
+  });
+
+  it('writes keyed child notes at batches/{id}/notes/{noteId}, guards archived batches, sanitizes UIDs, and normalizes partial sensorLogs', async () => {
+    const repo = new FirebaseMonitoringRepository(mockAuth, mockDb, 10_000);
+
+    // Keyed child note write on active batch
+    dbMocks.get.mockResolvedValueOnce({
+      exists: () => true,
+      val: () => ({
+        id: 'b_active',
+        code: 'PDT-2026-001',
+        type: 'solid',
+        status: 'active',
+        startDate: 1000,
+        targetHarvestDate: 2000,
+        inputMaterialDesc: 'Bahan',
+        inputAmount: 80,
+        inputUnit: 'kg',
+        harvestUnit: 'kg',
+        createdBy: 'uid_op',
+      }),
+    });
+    const updatedBatch = await repo.addBatchNote('b_active', 'Operator TPST 1', 'Suhu normal');
+    expect(dbMocks.set).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: expect.stringMatching(/^batches\/b_active\/notes\/note_/),
+      }),
+      expect.objectContaining({ author: 'Operator TPST 1', text: 'Suhu normal' }),
+    );
+    expect(updatedBatch.notes).toHaveLength(1);
+
+    // Rejects note/harvest/cancel on already-archived batch
+    dbMocks.get.mockResolvedValueOnce({
+      exists: () => true,
+      val: () => ({ id: 'b_done', status: 'harvested', startDate: 1000 }),
+    });
+    await expect(repo.harvestBatch('b_done', { actualHarvestDate: 2000, harvestYield: 50 })).rejects.toThrow(
+      /masih aktif/i,
+    );
+
+    // Rejects path-injected UID in upsertUser
+    await expect(
+      repo.upsertUser({
+        uid: 'bad/uid',
+        name: 'Hacker',
+        email: 'h@tpst.id',
+        role: 'operator',
+        active: true,
+      }),
+    ).rejects.toThrow(/UID Firebase tidak valid/i);
+
+    // Normalizes partial sensorLogs safely without throwing on missing nested objects
+    dbMocks.get.mockResolvedValueOnce({
+      exists: () => true,
+      val: () => ({
+        log_partial: {
+          timestamp: 1500,
+          source: 'periodic',
+          solid: { moisture: 52 },
+        },
+      }),
+    });
+    const logs = await repo.getSensorLogs(1000, 2000);
+    expect(logs).toHaveLength(1);
+    expect(logs[0].solid.moisture).toBe(52);
+    expect(logs[0].solid.temperature).toBe(0);
+    expect(logs[0].liquid.ph).toBe(7.0);
+    expect(logs[0].power.powerW).toBe(0);
+
+    // Manual sensor read timeout error path
+    const timeoutRead = repo.requestManualSensorRead('uid_op');
+    const timeoutExpect = expect(timeoutRead).rejects.toThrow(/timeout setelah 10 detik/i);
+    await vi.advanceTimersByTimeAsync(10_100);
+    await timeoutExpect;
 
     repo.dispose();
   });

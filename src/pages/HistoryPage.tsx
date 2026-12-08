@@ -10,18 +10,26 @@ import { useAuth } from '../contexts/AuthContext';
 import { useMonitoring } from '../contexts/MonitoringContext';
 import { generateSensorLogsCsv } from '../domain/csvExport';
 import type { SensorLog } from '../types/monitoring';
-import { toDateInputValue } from '../utils/dateFormatting';
+import {
+  parseWibDateEndMs,
+  parseWibDateStartMs,
+  toDateInputValue,
+} from '../utils/dateFormatting';
 
 const MAX_RECORDS = 2000;
 
+function sanitizeFilenameSlug(raw: string): string {
+  return raw.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'laporan';
+}
+
 export function HistoryPage() {
   const { repository } = useAuth();
-  const { batches, config } = useMonitoring();
+  const { batches, batchesLoading, config } = useMonitoring();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const urlBatchId = searchParams.get('batchId') ?? '';
   const [mode, setMode] = useState<HistoryFilterMode>(
-    urlBatchId || batches.length > 0 ? 'batch' : 'range',
+    urlBatchId || batches.length > 0 || batchesLoading ? 'batch' : 'range',
   );
   const [selectedBatchId, setSelectedBatchId] = useState<string>(urlBatchId);
   const [startDateStr, setStartDateStr] = useState<string>(() =>
@@ -54,6 +62,19 @@ export function HistoryPage() {
   const selectedBatchEnd = selectedBatch?.actualHarvestDate ?? null;
   const hasSelectedBatch = Boolean(selectedBatch);
 
+  const rangeValidationError = useMemo(() => {
+    if (mode !== 'range') return null;
+    const startMs = parseWibDateStartMs(startDateStr);
+    const endMs = parseWibDateEndMs(endDateStr);
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) {
+      return 'Format tanggal filter tidak valid.';
+    }
+    if (startMs > endMs) {
+      return 'Tanggal Mulai tidak boleh lebih besar dari Tanggal Akhir.';
+    }
+    return null;
+  }, [mode, startDateStr, endDateStr]);
+
   const queryRange = useMemo(() => {
     if (mode === 'batch') {
       if (!hasSelectedBatch || selectedBatchStart === null) {
@@ -64,20 +85,38 @@ export function HistoryPage() {
         endMs: selectedBatchEnd ?? Date.now(),
       };
     }
-    const startMs = new Date(`${startDateStr}T00:00:00`).getTime();
-    const endMs = new Date(`${endDateStr}T23:59:59.999`).getTime();
+    if (rangeValidationError) {
+      return null;
+    }
+    const startMs = parseWibDateStartMs(startDateStr);
+    const endMs = parseWibDateEndMs(endDateStr);
     return {
       startMs: Number.isFinite(startMs) ? startMs : 0,
       endMs: Number.isFinite(endMs) ? endMs : Date.now(),
     };
-  }, [mode, hasSelectedBatch, selectedBatchStart, selectedBatchEnd, startDateStr, endDateStr]);
+  }, [
+    mode,
+    hasSelectedBatch,
+    selectedBatchStart,
+    selectedBatchEnd,
+    startDateStr,
+    endDateStr,
+    rangeValidationError,
+  ]);
 
   useEffect(() => {
     let active = true;
+    if (mode === 'batch' && batchesLoading) {
+      setLoading(true);
+      setError(null);
+      return () => {
+        active = false;
+      };
+    }
     if (!queryRange) {
       setLogs([]);
       setLoading(false);
-      setError(null);
+      setError(rangeValidationError);
       return () => {
         active = false;
       };
@@ -103,7 +142,7 @@ export function HistoryPage() {
     return () => {
       active = false;
     };
-  }, [repository, queryRange]);
+  }, [repository, queryRange, mode, batchesLoading, rangeValidationError]);
 
   const handleModeChange = (nextMode: HistoryFilterMode) => {
     setMode(nextMode);
@@ -129,16 +168,16 @@ export function HistoryPage() {
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    const slug =
+    const rawSlug =
       mode === 'batch' && selectedBatch
         ? selectedBatch.code
         : `${startDateStr}_${endDateStr}`;
     a.href = url;
-    a.download = `laporan-tpst-${slug}.csv`;
+    a.download = `laporan-tpst-${sanitizeFilenameSlug(rawSlug)}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (

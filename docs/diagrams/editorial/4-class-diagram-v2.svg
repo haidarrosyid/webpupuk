@@ -67,16 +67,16 @@
         <text x="836" y="258" fill="#0E7490" font-size="8" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">QUERIES LOGS</text>
         <rect x="40" y="48" width="256" height="188" rx="6" fill="#F4F8F5"/>
         <rect x="40" y="48" width="256" height="188" rx="6" fill="#FFFFFF" stroke="#0F1F16" stroke-width="1"/>
-        <text x="168" y="69" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">AppStateContext</text>
+        <text x="168" y="69" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">Auth + MonitoringContext</text>
         <line x1="40" y1="80" x2="296" y2="80" stroke="#B5C9BD" stroke-width="0.9"/>
-        <text x="52" y="96" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ currentUser: UserProfile</text>
-        <text x="52" y="112" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ deviceStatus: DeviceStatus</text>
+        <text x="52" y="96" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ user: UserProfile | null</text>
+        <text x="52" y="112" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ device: DeviceStatus</text>
         <text x="52" y="128" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ latestSensor: SensorSnapshot</text>
-        <text x="52" y="144" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ actuators: ActuatorReported</text>
+        <text x="52" y="144" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ actuators: ActuatorReportedState</text>
         <text x="52" y="160" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ batches: Batch[]</text>
         <line x1="40" y1="174" x2="296" y2="174" stroke="#B5C9BD" stroke-width="0.9"/>
-        <text x="52" y="190" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ requestManualRead(): Promise</text>
-        <text x="52" y="206" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ sendCommand(patch): Promise</text>
+        <text x="52" y="190" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ requestManualSensorRead()</text>
+        <text x="52" y="206" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ sendActuatorCommand(patch)</text>
         <text x="52" y="222" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ triggerEmergencyStop(): void</text>
         <rect x="384" y="48" width="308" height="140" rx="6" fill="#F4F8F5"/>
         <rect x="384" y="48" width="308" height="140" rx="6" fill="#137035" stroke="#137035" stroke-width="1.2" fill-opacity="0.08"/>
@@ -107,24 +107,24 @@
         <text x="1072" y="144" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ text: string</text>
         <rect x="120" y="356" width="300" height="140" rx="6" fill="#F4F8F5"/>
         <rect x="120" y="356" width="300" height="140" rx="6" fill="#FFFFFF" stroke="#0F1F16" stroke-width="1"/>
-        <text x="270" y="377" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">FirebaseMonitoringRepo</text>
+        <text x="270" y="377" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">FirebaseMonitoringRepository</text>
         <line x1="120" y1="388" x2="420" y2="388" stroke="#B5C9BD" stroke-width="0.9"/>
-        <text x="132" y="404" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">- db: Database</text>
-        <text x="132" y="420" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">- auth: Auth</text>
+        <text x="132" y="404" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">- db: Database · auth: Auth</text>
+        <text x="132" y="420" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">- pendingCommands: Map</text>
         <line x1="120" y1="434" x2="420" y2="434" stroke="#B5C9BD" stroke-width="0.9"/>
-        <text x="132" y="450" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ login(): cek active === true</text>
-        <text x="132" y="466" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ sendActuatorCommand(): RTDB</text>
+        <text x="132" y="450" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ subscribeAuth(): live onValue</text>
+        <text x="132" y="466" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ subscribeServerTimeOffset()</text>
         <text x="132" y="482" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ getSensorLogs(): orderBy ts</text>
         <rect x="472" y="356" width="260" height="140" rx="6" fill="#F4F8F5"/>
         <rect x="472" y="356" width="260" height="140" rx="6" fill="#FFFFFF" stroke="#0F1F16" stroke-width="1"/>
-        <text x="602" y="377" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">MockMonitoringRepo</text>
+        <text x="602" y="377" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">MockMonitoringRepository</text>
         <line x1="472" y1="388" x2="732" y2="388" stroke="#B5C9BD" stroke-width="0.9"/>
-        <text x="484" y="404" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">- scenario: DemoScenario</text>
-        <text x="484" y="420" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">- state: InMemoryStore</text>
+        <text x="484" y="404" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">- state: MockState (storage)</text>
+        <text x="484" y="420" fill="#0F1F16" font-size="9" font-family="'Fira Code', ui-monospace, monospace">- scenario: SimulationScenario</text>
         <line x1="472" y1="434" x2="732" y2="434" stroke="#B5C9BD" stroke-width="0.9"/>
-        <text x="484" y="450" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ setScenario(mode): void</text>
-        <text x="484" y="466" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ simulateEsp32Ack(): void</text>
-        <text x="484" y="482" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ resetDemoData(): void</text>
+        <text x="484" y="450" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ triggerSimulationScenario()</text>
+        <text x="484" y="466" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ evaluateStep() [flowchart]</text>
+        <text x="484" y="482" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">+ resetSimulationData(): void</text>
         <rect x="808" y="356" width="432" height="156" rx="6" fill="#F4F8F5"/>
         <rect x="808" y="356" width="432" height="156" rx="6" fill="#FFFFFF" stroke="#0F1F16" stroke-width="1"/>
         <text x="1024" y="377" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">SensorLog</text>

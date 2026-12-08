@@ -7,7 +7,7 @@ import { useMonitoring } from '../contexts/MonitoringContext';
 
 export function SettingsPage() {
   const { user, dataSourceMode, isProductionLocked, repository } = useAuth();
-  const { config, users } = useMonitoring();
+  const { config, users, usersLoading } = useMonitoring();
 
   const showSimulator =
     dataSourceMode === 'mock' && !isProductionLocked && Boolean(repository.triggerSimulationScenario);
@@ -32,6 +32,7 @@ export function SettingsPage() {
 
         {showSimulator && repository.triggerSimulationScenario ? (
           <SimulatorControlPanel
+            config={config}
             onTriggerScenario={(scenario) => repository.triggerSimulationScenario!(scenario)}
           />
         ) : (
@@ -43,6 +44,7 @@ export function SettingsPage() {
         <UserManagementPanel
           sectionNumber={showSimulator ? 4 : 3}
           users={users}
+          loading={usersLoading}
           currentUserUid={user?.uid ?? null}
           dataSourceMode={dataSourceMode}
           onUpsertUser={async (input) => {

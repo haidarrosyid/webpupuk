@@ -40,9 +40,14 @@ export function HistoryFilterBar({
             Riwayat Log Sensor &amp; Export CSV
           </h1>
           <p className="mt-1 text-xs text-slate-600 sm:text-sm">
-            {loading
-              ? 'Memuat Log Sensor...'
-              : `${totalLogs} rekaman ditemukan (maks 2.000 titik / query · downsampling grafik <= 300 titik)`}
+            {loading ? (
+              'Memuat Log Sensor...'
+            ) : (
+              <>
+                <span className="metric-value font-semibold">{totalLogs}</span> rekaman ditemukan
+                (maks 2.000 titik / query · downsampling grafik &lt;= 300 titik)
+              </>
+            )}
           </p>
         </div>
 

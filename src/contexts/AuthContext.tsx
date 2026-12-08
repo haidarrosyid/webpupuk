@@ -67,6 +67,8 @@ export function AuthProvider({
   const [user, setUser] = useState<UserProfile | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
   const repoRef = useRef<MonitoringRepository>(repository);
+  const ownsRepoRef = useRef<boolean>(!initialRepository);
+  const mountedRef = useRef<boolean>(false);
   repoRef.current = repository;
 
   useEffect(() => {
@@ -81,12 +83,16 @@ export function AuthProvider({
   }, [repository]);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
-      if (!initialRepository) {
-        repoRef.current.dispose();
-      }
+      mountedRef.current = false;
+      queueMicrotask(() => {
+        if (!mountedRef.current && ownsRepoRef.current) {
+          repoRef.current.dispose();
+        }
+      });
     };
-  }, [initialRepository]);
+  }, []);
 
   const login = useCallback(
     async (email: string, password: string) => {
@@ -123,6 +129,7 @@ export function AuthProvider({
       currentRepo.dispose();
 
       saveRuntimeDataSourceMode(targetMode, env);
+      ownsRepoRef.current = true;
       setUser(null);
       setAuthLoading(true);
       setDataSourceMode(targetMode);

@@ -142,7 +142,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => setGuideOpen(true)}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-shell-border bg-shell-surface px-3 py-2.5 text-xs font-semibold text-emerald-50 transition-colors hover:bg-shell-active active:bg-shell-bg"
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#488B6E] bg-shell-surface px-3 py-2.5 text-xs font-semibold text-emerald-50 transition-colors hover:bg-shell-active active:bg-shell-bg"
           >
             <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Panduan Operator TPST</span>
@@ -169,7 +169,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border border-shell-border bg-shell-bg px-3 py-2 text-xs font-semibold text-emerald-100 transition-colors hover:bg-shell-active active:bg-shell-surface"
+                className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#488B6E] bg-shell-bg px-3 py-2 text-xs font-semibold text-emerald-100 transition-colors hover:bg-shell-active active:bg-shell-surface"
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Keluar</span>
@@ -202,7 +202,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => setGuideOpen(true)}
               aria-label="Panduan Operator TPST"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-shell-border bg-shell-surface text-emerald-100 transition-colors hover:bg-shell-active active:bg-shell-bg"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#488B6E] bg-shell-surface text-emerald-100 transition-colors hover:bg-shell-active active:bg-shell-bg"
             >
               <BookOpen className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -210,7 +210,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => void handleLogout()}
               aria-label="Keluar"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-shell-border bg-shell-surface text-emerald-100 transition-colors hover:bg-shell-active active:bg-shell-bg"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#488B6E] bg-shell-surface text-emerald-100 transition-colors hover:bg-shell-active active:bg-shell-bg"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
             </button>

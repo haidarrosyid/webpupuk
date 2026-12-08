@@ -33,7 +33,7 @@ export function LiquidFertilizerCard({
       ? { label: `Ideal (${config.phMin.toFixed(0)}-${config.phMax.toFixed(0)})`, cls: 'bg-hydro-700 text-white' }
       : phZone === 'acid'
         ? { label: `Asam (< ${config.phMin.toFixed(1)})`, cls: 'bg-amber-700 text-white' }
-        : { label: `Basa (> ${config.phMax.toFixed(1)})`, cls: 'bg-indigo-600 text-white' };
+        : { label: `Basa (> ${config.phMax.toFixed(1)})`, cls: 'bg-indigo-700 text-white' };
 
   const clampedTankPercent = Math.min(100, Math.max(0, tank.levelPercent));
 
@@ -143,7 +143,7 @@ export function LiquidFertilizerCard({
                 className="pointer-events-none absolute inset-x-0 z-10 flex items-center justify-end border-t border-dashed border-amber-700/80 pr-1"
                 style={{ bottom: '95%' }}
               >
-                <span className="metric-value rounded bg-white/95 px-1 text-[10px] font-bold leading-tight text-amber-900">
+                <span className="metric-value rounded bg-white/95 px-1 text-[11px] font-bold leading-tight text-amber-900">
                   95%
                 </span>
               </div>
@@ -153,7 +153,7 @@ export function LiquidFertilizerCard({
                 className="pointer-events-none absolute inset-x-0 z-10 flex items-center justify-end border-t border-dashed border-amber-700/80 pr-1"
                 style={{ bottom: '15%' }}
               >
-                <span className="metric-value rounded bg-white/95 px-1 text-[10px] font-bold leading-tight text-amber-900">
+                <span className="metric-value rounded bg-white/95 px-1 text-[11px] font-bold leading-tight text-amber-900">
                   15%
                 </span>
               </div>
@@ -174,7 +174,9 @@ export function LiquidFertilizerCard({
             </div>
             <div className="mt-0.5 text-[11px] text-slate-600">
               Jarak permukaan:{' '}
-              {Number.isFinite(liquid.distanceCm) ? `${liquid.distanceCm.toFixed(1)} cm` : '-'}
+              <span className="metric-value">
+                {Number.isFinite(liquid.distanceCm) ? `${liquid.distanceCm.toFixed(1)} cm` : '-'}
+              </span>
             </div>
             {!tank.isValidConfig && (
               <div className="mt-1 text-[11px] font-bold text-amber-800">
@@ -186,12 +188,14 @@ export function LiquidFertilizerCard({
       </div>
 
       {/* Dosing pH UP & Dosing pH DOWN */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div
           className={`rounded-xl border p-3.5 ${
-            actuators.dosingPhUp
-              ? 'border-amber-400 bg-amber-50'
-              : 'border-surface-border bg-white'
+            actuators.emergencyStop
+              ? 'border-red-300 bg-red-50/70'
+              : actuators.dosingPhUp
+                ? 'border-amber-400 bg-amber-50'
+                : 'border-surface-border bg-white'
           }`}
         >
           <div className="text-xs font-bold text-[#0F1F16]">Dosing pH UP</div>
@@ -200,20 +204,28 @@ export function LiquidFertilizerCard({
           </div>
           <span
             className={`mt-2.5 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
-              actuators.dosingPhUp
-                ? 'bg-amber-700 text-white'
-                : 'bg-slate-200 text-slate-700'
+              actuators.emergencyStop
+                ? 'bg-red-700 text-white'
+                : actuators.dosingPhUp
+                  ? 'bg-amber-700 text-white'
+                  : 'bg-slate-200 text-slate-700'
             }`}
           >
-            {actuators.dosingPhUp ? 'AKTIF AUTO' : 'SIAGA · MATI'}
+            {actuators.emergencyStop
+              ? 'DIHENTIKAN (E-Stop)'
+              : actuators.dosingPhUp
+                ? 'AKTIF AUTO'
+                : 'SIAGA · MATI'}
           </span>
         </div>
 
         <div
           className={`rounded-xl border p-3.5 ${
-            actuators.dosingPhDown
-              ? 'border-indigo-400 bg-indigo-50'
-              : 'border-surface-border bg-white'
+            actuators.emergencyStop
+              ? 'border-red-300 bg-red-50/70'
+              : actuators.dosingPhDown
+                ? 'border-indigo-400 bg-indigo-50'
+                : 'border-surface-border bg-white'
           }`}
         >
           <div className="text-xs font-bold text-[#0F1F16]">Dosing pH DOWN</div>
@@ -222,12 +234,18 @@ export function LiquidFertilizerCard({
           </div>
           <span
             className={`mt-2.5 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
-              actuators.dosingPhDown
-                ? 'bg-indigo-700 text-white'
-                : 'bg-slate-200 text-slate-700'
+              actuators.emergencyStop
+                ? 'bg-red-700 text-white'
+                : actuators.dosingPhDown
+                  ? 'bg-indigo-700 text-white'
+                  : 'bg-slate-200 text-slate-700'
             }`}
           >
-            {actuators.dosingPhDown ? 'AKTIF AUTO' : 'SIAGA · MATI'}
+            {actuators.emergencyStop
+              ? 'DIHENTIKAN (E-Stop)'
+              : actuators.dosingPhDown
+                ? 'AKTIF AUTO'
+                : 'SIAGA · MATI'}
           </span>
         </div>
       </div>

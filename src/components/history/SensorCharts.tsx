@@ -16,6 +16,7 @@ import {
 import { downsampleLogs } from '../../domain/csvExport';
 import { calculateTankLevel } from '../../domain/tankCalculations';
 import type { SensorLog, SystemConfig } from '../../types/monitoring';
+import { formatAxisTimeWib } from '../../utils/dateFormatting';
 
 type ChartTab = 'solid' | 'npk' | 'liquid' | 'tank' | 'power';
 
@@ -76,12 +77,18 @@ const CHART_TABS: Array<{ id: ChartTab; label: string; title: string }> = [
 ];
 
 function formatAxisTime(ts: number, includeSeconds: boolean): string {
+  if (!Number.isFinite(ts)) return '-';
+  if (!includeSeconds) {
+    return formatAxisTimeWib(ts);
+  }
   return new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
-    ...(includeSeconds ? { second: '2-digit' } : {}),
+    second: '2-digit',
+    hour12: false,
   }).format(new Date(ts));
 }
 
@@ -269,8 +276,9 @@ export function SensorCharts({ logs, config, loading = false }: SensorChartsProp
                   strokeDasharray="5 5"
                   label={{
                     value: `Ambang ${config.moistureThreshold}%`,
+                    position: 'insideTopRight',
                     fontSize: 11,
-                    fill: '#A16207',
+                    fill: '#B45309',
                   }}
                 />
                 <Line
@@ -328,7 +336,7 @@ export function SensorCharts({ logs, config, loading = false }: SensorChartsProp
                   type="monotone"
                   dataKey="potassium"
                   name="Kalium K (mg/kg)"
-                  stroke="#A16207"
+                  stroke="#B45309"
                   strokeWidth={2.5}
                   isAnimationActive={false}
                   dot={{ r: 2.5 }}
@@ -388,13 +396,23 @@ export function SensorCharts({ logs, config, loading = false }: SensorChartsProp
                   y={15}
                   stroke="#F59E0B"
                   strokeDasharray="4 4"
-                  label={{ value: 'Aman Min 15%', fontSize: 10, fill: '#A16207' }}
+                  label={{
+                    value: 'Aman Min 15%',
+                    position: 'insideTopRight',
+                    fontSize: 11,
+                    fill: '#B45309',
+                  }}
                 />
                 <ReferenceLine
                   y={95}
                   stroke="#F59E0B"
                   strokeDasharray="4 4"
-                  label={{ value: 'Aman Maks 95%', fontSize: 10, fill: '#A16207' }}
+                  label={{
+                    value: 'Aman Maks 95%',
+                    position: 'insideBottomRight',
+                    fontSize: 11,
+                    fill: '#B45309',
+                  }}
                 />
                 <Area
                   type="monotone"
@@ -423,7 +441,7 @@ export function SensorCharts({ logs, config, loading = false }: SensorChartsProp
                   type="monotone"
                   dataKey="powerW"
                   name="Daya Aktif (W)"
-                  stroke="#A16207"
+                  stroke="#B45309"
                   fill="#FDE68A"
                   fillOpacity={0.45}
                   strokeWidth={2.5}

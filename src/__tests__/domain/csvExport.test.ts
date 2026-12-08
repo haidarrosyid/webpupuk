@@ -86,6 +86,28 @@ describe('generateSensorLogsCsv', () => {
     expect(csv).toContain('"\'=CMD|""/C calc""!A0"');
     expect(csv).toContain('"\'-bau, ""kuat""\n+1@x"');
   });
+
+  it('neutralizes CSV formula injection bypassed with leading spaces or leading newline', () => {
+    const spaceFormulaBatch: Batch = {
+      id: 'b_space',
+      code: '  =SUM(A1:A2)',
+      type: 'solid',
+      status: 'active',
+      startDate: 1_796_490_000_000,
+      targetHarvestDate: 1_797_000_000_000,
+      actualHarvestDate: null,
+      inputMaterialDesc: '\n+1+1',
+      inputAmount: 80,
+      inputUnit: 'kg',
+      harvestYield: null,
+      harvestUnit: 'kg',
+      createdBy: 'uid_op',
+      notes: [],
+    };
+    const csv = generateSensorLogsCsv([makeLog(1)], config, spaceFormulaBatch);
+    expect(csv).toContain("'  =SUM(A1:A2)");
+    expect(csv).toContain('"\'\n+1+1"');
+  });
 });
 
 describe('filterLogsByRange and downsampleLogs', () => {
@@ -119,5 +141,9 @@ describe('filterLogsByRange and downsampleLogs', () => {
     expect(sampled.some((l) => l.liquid.ph === 4.2)).toBe(true);
     expect(sampled.some((l) => l.liquid.ph === 9.5)).toBe(true);
     expect(sampled.some((l) => l.solid.moisture === 28)).toBe(true);
+
+    // Edge case: maxPoints = 2 must return first and last point (not [0, 1])
+    const endpoints = downsampleLogs(dense, 2);
+    expect(endpoints.map((l) => l.id)).toEqual(['log_0', 'log_1499']);
   });
 });

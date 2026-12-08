@@ -46,6 +46,7 @@ export interface MonitoringRepository {
   subscribeConfig(callback: (config: SystemConfig) => void): Unsubscribe;
   subscribeBatches(callback: (batches: Batch[]) => void): Unsubscribe;
   subscribeUsers(callback: (users: UserProfile[]) => void): Unsubscribe;
+  subscribeServerTimeOffset?(callback: (offsetMs: number) => void): Unsubscribe;
 
   requestManualSensorRead(requestedBy: string): Promise<SensorSnapshot>;
   sendActuatorCommand(

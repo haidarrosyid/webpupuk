@@ -111,6 +111,7 @@ export interface Batch {
   harvestYield: number | null;
   harvestUnit: string;
   createdBy: string;
+  createdByName?: string;
   notes: BatchNote[];
 }
 
@@ -123,6 +124,7 @@ export interface CreateBatchInput {
   inputAmount: number;
   inputUnit: string;
   createdBy: string;
+  createdByName?: string;
 }
 
 export interface HarvestBatchInput {

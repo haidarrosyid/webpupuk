@@ -121,7 +121,7 @@ export function SolidFertilizerCard({
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-slate-700">Suhu Fermentasi</span>
             <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-[11px] font-bold text-brand-800">
-              {solid.temperature >= 30 && solid.temperature <= 55 ? 'Optimal' : 'Pantau'}
+              {solid.temperature >= 30 && solid.temperature <= 50 ? 'Optimal' : 'Pantau'}
             </span>
           </div>
           <div className="metric-value my-3 text-3xl font-extrabold text-[#0F1F16]">
@@ -160,7 +160,7 @@ export function SolidFertilizerCard({
             return (
               <div
                 key={item.label}
-                className="grid grid-cols-[84px_1fr_72px] items-center gap-2 sm:grid-cols-[96px_1fr_76px] sm:gap-3"
+                className="grid grid-cols-[84px_1fr_84px] items-center gap-2 sm:grid-cols-[96px_1fr_88px] sm:gap-3"
               >
                 <span className="text-xs font-semibold text-slate-700">{item.label}</span>
                 <div className="relative h-3 rounded-full bg-surface-muted">
@@ -183,7 +183,7 @@ export function SolidFertilizerCard({
                     title={`Target ${item.target} mg/kg`}
                   />
                 </div>
-                <span className="metric-value text-right text-xs font-bold text-[#0F1F16]">
+                <span className="metric-value whitespace-nowrap text-right text-xs font-bold text-[#0F1F16]">
                   {item.value} mg/kg
                 </span>
               </div>
@@ -213,16 +213,16 @@ export function SolidFertilizerCard({
             disabled={!capabilities.canControlShredder || shredderPending}
             onClick={() => onRequestShredderToggle(!actuators.shredder)}
             className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-colors ${
-              actuators.emergencyStop
-                ? 'border border-slate-300 bg-slate-200 text-slate-600'
+              capabilities.isEmergencyStopActive || actuators.emergencyStop
+                ? 'border border-slate-300 bg-slate-100 text-slate-600'
                 : actuators.shredder
-                  ? 'bg-slate-800 text-white hover:bg-slate-900 disabled:bg-slate-300 disabled:text-slate-500'
-                  : 'bg-brand-700 text-white hover:bg-brand-800 disabled:bg-slate-200 disabled:text-slate-500'
+                  ? 'bg-slate-800 text-white hover:bg-slate-900 active:bg-black disabled:border disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600'
+                  : 'bg-brand-700 text-white hover:bg-brand-800 active:bg-shell-bg disabled:border disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600'
             }`}
           >
             <Power className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
-              {actuators.emergencyStop
+              {capabilities.isEmergencyStopActive || actuators.emergencyStop
                 ? 'Dikunci (E-Stop)'
                 : shredderPending
                   ? 'Menunggu konfirmasi alat...'
@@ -235,7 +235,7 @@ export function SolidFertilizerCard({
       </div>
 
       {/* Pompa Air Auto Status / E-Stop Lock */}
-      {actuators.emergencyStop ? (
+      {capabilities.isEmergencyStopActive || actuators.emergencyStop ? (
         <div className="flex items-center justify-center gap-2 rounded-xl border border-red-400 bg-red-50 px-3.5 py-2.5 text-xs font-bold text-red-800">
           <ShieldOff className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Pompa Air DIHENTIKAN (Emergency Stop) · Kontrol Manual Dikunci</span>

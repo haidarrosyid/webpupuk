@@ -11,7 +11,7 @@ export function AlertBannerList({ alerts, lastError, onClearError }: AlertBanner
   if (alerts.length === 0 && !lastError) return null;
 
   return (
-    <div className="space-y-2.5" aria-live="polite">
+    <div className="space-y-2.5">
       {lastError && (
         <div
           role="alert"
@@ -41,7 +41,8 @@ export function AlertBannerList({ alerts, lastError, onClearError }: AlertBanner
         return (
           <div
             key={alert.id}
-            role="alert"
+            role={isEmergencyStop ? 'alert' : 'region'}
+            aria-label={isEmergencyStop ? undefined : alert.title}
             className={`flex flex-col gap-2 rounded-xl px-4 py-3 text-sm sm:flex-row sm:items-center sm:gap-3 ${
               isEmergencyStop
                 ? 'bg-red-600 text-white shadow-sm'

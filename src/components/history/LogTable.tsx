@@ -54,7 +54,7 @@ export function LogTable({ logs, config, loading = false }: LogTableProps) {
           Tabel Log Sensor (Urutan Terbaru · Paginasi 25 Baris)
         </h2>
         <span className="text-xs font-semibold text-slate-600">
-          Total {sortedNewest.length} Log Sensor
+          Total <span className="metric-value">{sortedNewest.length}</span> Log Sensor
         </span>
       </div>
 
@@ -76,23 +76,26 @@ export function LogTable({ logs, config, loading = false }: LogTableProps) {
         </div>
       ) : (
         <>
-          <p className="mt-2 text-xs text-slate-600 sm:hidden">
+          <p className="mt-2 text-xs text-slate-600 xl:hidden">
             Geser tabel ke kanan untuk melihat pH, TDS, tangki, daya, dan status aktuator.
           </p>
           <div className="mt-3 overflow-x-auto sm:mt-4">
-            <table className="w-full min-w-[880px] border-collapse text-left text-xs">
+            <table
+              aria-label="Tabel riwayat Log Sensor TPST UNDIP"
+              className="w-full min-w-[880px] border-collapse text-left text-xs"
+            >
               <thead>
                 <tr className="border-b border-surface-border bg-surface-canvas text-slate-600">
-                  <th className="rounded-l-lg px-3 py-2.5 font-bold">Waktu WIB</th>
-                  <th className="px-3 py-2.5 font-bold">Sumber</th>
-                  <th className="px-3 py-2.5 font-bold">N / P / K</th>
-                  <th className="px-3 py-2.5 font-bold">Suhu</th>
-                  <th className="px-3 py-2.5 font-bold">Lembap</th>
-                  <th className="px-3 py-2.5 font-bold">pH</th>
-                  <th className="px-3 py-2.5 font-bold">TDS</th>
-                  <th className="px-3 py-2.5 font-bold">Tangki</th>
-                  <th className="px-3 py-2.5 font-bold">Daya</th>
-                  <th className="rounded-r-lg px-3 py-2.5 font-bold">Aktuator Aktif</th>
+                  <th scope="col" className="rounded-l-lg px-3 py-2.5 font-bold">Waktu WIB</th>
+                  <th scope="col" className="px-3 py-2.5 font-bold">Sumber</th>
+                  <th scope="col" className="px-3 py-2.5 font-bold">N / P / K</th>
+                  <th scope="col" className="px-3 py-2.5 font-bold">Suhu</th>
+                  <th scope="col" className="px-3 py-2.5 font-bold">Lembap</th>
+                  <th scope="col" className="px-3 py-2.5 font-bold">pH</th>
+                  <th scope="col" className="px-3 py-2.5 font-bold">TDS</th>
+                  <th scope="col" className="px-3 py-2.5 font-bold">Tangki</th>
+                  <th scope="col" className="px-3 py-2.5 font-bold">Daya</th>
+                  <th scope="col" className="rounded-r-lg px-3 py-2.5 font-bold">Aktuator Aktif</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-border">
@@ -120,20 +123,35 @@ export function LogTable({ logs, config, loading = false }: LogTableProps) {
                       </td>
                       <td className="metric-value px-3 py-2.5">{row.solid.temperature.toFixed(1)}°C</td>
                       <td
-                        className={`metric-value px-3 py-2.5 font-semibold ${
+                        className={`metric-value whitespace-nowrap px-3 py-2.5 font-semibold ${
                           row.solid.moisture < config.moistureThreshold ? 'text-amber-800' : 'text-slate-800'
                         }`}
                       >
                         {row.solid.moisture.toFixed(1)}%
+                        {row.solid.moisture < config.moistureThreshold && (
+                          <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 font-sans text-[11px] font-bold text-amber-900">
+                            Rendah
+                          </span>
+                        )}
                       </td>
                       <td
-                        className={`metric-value px-3 py-2.5 font-semibold ${
+                        className={`metric-value whitespace-nowrap px-3 py-2.5 font-semibold ${
                           row.liquid.ph < config.phMin || row.liquid.ph > config.phMax
                             ? 'text-amber-800'
                             : 'text-slate-800'
                         }`}
                       >
                         {row.liquid.ph.toFixed(1)}
+                        {row.liquid.ph < config.phMin && (
+                          <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 font-sans text-[11px] font-bold text-amber-900">
+                            Asam
+                          </span>
+                        )}
+                        {row.liquid.ph > config.phMax && (
+                          <span className="ml-1 rounded bg-indigo-100 px-1.5 py-0.5 font-sans text-[11px] font-bold text-indigo-900">
+                            Basa
+                          </span>
+                        )}
                       </td>
                       <td className="metric-value px-3 py-2.5">{row.liquid.tds} ppm</td>
                       <td className="metric-value px-3 py-2.5">
@@ -151,7 +169,7 @@ export function LogTable({ logs, config, loading = false }: LogTableProps) {
           </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-            <span>
+            <span className="metric-value">
               Menampilkan {startIdx + 1} - {Math.min(startIdx + PAGE_SIZE, sortedNewest.length)} dari{' '}
               {sortedNewest.length} Log Sensor · Halaman {page} dari {totalPages}
             </span>

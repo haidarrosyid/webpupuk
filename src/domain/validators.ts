@@ -47,14 +47,34 @@ export function assertValidSystemConfig(config: SystemConfig): void {
   }
 }
 
+const FIREBASE_UID_RE = /^[A-Za-z0-9_-]{1,128}$/;
+
+export function assertValidFirebaseUid(uid: string): string {
+  const trimmed = uid.trim();
+  if (!FIREBASE_UID_RE.test(trimmed)) {
+    throw new Error(
+      'UID Firebase tidak valid. Gunakan hanya huruf, angka, tanda hubung (-), atau garis bawah (_) tanpa spasi atau simbol path.',
+    );
+  }
+  return trimmed;
+}
+
 export function assertValidCreateBatchInput(input: CreateBatchInput): void {
   if (!input.code.trim()) {
     throw new Error('Kode Batch Produksi wajib diisi.');
   }
+  if (!input.inputMaterialDesc.trim()) {
+    throw new Error('Deskripsi bahan masuk wajib diisi.');
+  }
   if (!Number.isFinite(input.inputAmount) || input.inputAmount <= 0) {
     throw new Error('Jumlah bahan masuk harus lebih dari 0.');
   }
-  if (input.targetHarvestDate <= input.startDate) {
+  if (
+    !Number.isFinite(input.startDate) ||
+    !Number.isFinite(input.targetHarvestDate) ||
+    input.startDate <= 0 ||
+    input.targetHarvestDate <= input.startDate
+  ) {
     throw new Error('Target tanggal panen harus lebih besar dari tanggal mulai.');
   }
 }
@@ -66,7 +86,11 @@ export function assertValidHarvestBatchInput(
   if (!Number.isFinite(input.harvestYield) || input.harvestYield < 0) {
     throw new Error('Jumlah hasil panen tidak valid.');
   }
-  if (input.actualHarvestDate < batchStartDate) {
+  if (
+    !Number.isFinite(input.actualHarvestDate) ||
+    !Number.isFinite(batchStartDate) ||
+    input.actualHarvestDate < batchStartDate
+  ) {
     throw new Error('Tanggal panen aktual tidak boleh lebih awal dari tanggal mulai batch.');
   }
 }

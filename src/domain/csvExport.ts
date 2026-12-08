@@ -2,7 +2,7 @@ import type { Batch, SensorLog, SystemConfig } from '../types/monitoring';
 import { formatWibDateTime } from '../utils/dateFormatting';
 import { calculateTankLevel } from './tankCalculations';
 
-const FORMULA_TRIGGER_RE = /^[=+\-@\t\r]/;
+const FORMULA_TRIGGER_RE = /^[\t\r\n]|^\s*[=+\-@]/;
 
 export function escapeCsvCell(value: string | number | boolean | null | undefined): string {
   if (value === null || value === undefined) {
@@ -44,14 +44,23 @@ export function filterLogsByRange(
 
 export function downsampleLogs(logs: SensorLog[], maxPoints: number): SensorLog[] {
   const sorted = [...logs].sort((a, b) => a.timestamp - b.timestamp);
-  if (sorted.length <= maxPoints || maxPoints <= 2) {
-    return sorted.slice(0, Math.max(0, maxPoints));
+  if (maxPoints <= 0) {
+    return [];
+  }
+  if (sorted.length <= maxPoints) {
+    return sorted;
+  }
+  if (maxPoints === 1) {
+    return [sorted[0]];
+  }
+  if (maxPoints === 2) {
+    return [sorted[0], sorted[sorted.length - 1]];
   }
 
   const lastIndex = sorted.length - 1;
   const selected = new Set<number>([0, lastIndex]);
   const innerCount = sorted.length - 2;
-  const numBuckets = Math.max(1, Math.floor((maxPoints - 2) / 4));
+  const numBuckets = Math.max(1, Math.floor((maxPoints - 2) / 6));
   const bucketSize = innerCount / numBuckets;
 
   for (let b = 0; b < numBuckets; b++) {
@@ -63,6 +72,8 @@ export function downsampleLogs(logs: SensorLog[], maxPoints: number): SensorLog[
     let maxPhIdx = start;
     let minMoistIdx = start;
     let maxMoistIdx = start;
+    let minDistIdx = start;
+    let maxPowerIdx = start;
 
     for (let i = start + 1; i < end; i++) {
       const cur = sorted[i];
@@ -70,12 +81,16 @@ export function downsampleLogs(logs: SensorLog[], maxPoints: number): SensorLog[
       if (cur.liquid.ph > sorted[maxPhIdx].liquid.ph) maxPhIdx = i;
       if (cur.solid.moisture < sorted[minMoistIdx].solid.moisture) minMoistIdx = i;
       if (cur.solid.moisture > sorted[maxMoistIdx].solid.moisture) maxMoistIdx = i;
+      if (cur.liquid.distanceCm < sorted[minDistIdx].liquid.distanceCm) minDistIdx = i;
+      if (cur.power.powerW > sorted[maxPowerIdx].power.powerW) maxPowerIdx = i;
     }
 
     selected.add(minPhIdx);
     selected.add(maxPhIdx);
     selected.add(minMoistIdx);
     selected.add(maxMoistIdx);
+    selected.add(minDistIdx);
+    selected.add(maxPowerIdx);
   }
 
   return Array.from(selected)

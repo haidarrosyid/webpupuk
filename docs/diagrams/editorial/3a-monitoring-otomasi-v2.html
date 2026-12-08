@@ -116,7 +116,7 @@
 </head>
 <body>
   <div class="frame">
-    <p class="eyebrow">3a · Sequence Monitoring, Baca Manual &amp; Otomasi · TPST UNDIP</p>
+    <p class="eyebrow">3a · Sequence Monitoring, Baca Sensor Manual &amp; Otomasi · TPST UNDIP</p>
     <h1>Interaksi Login Gerbang RBAC, Handshake Nonce, dan Otomasi Paralel</h1>
     <div class="diagram-container">
       <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="seq-monitoring-otomasi-3a-title seq-monitoring-otomasi-3a-desc">
@@ -218,7 +218,7 @@
           <span class="card-dot accent"></span>
           <h3>Validasi active === true</h3>
         </div>
-        <ul><li>Setelah Firebase Auth berhasil, web membaca /users/{uid} untuk memeriksa status aktif.</li><li>Jika profil absen atau active === false, web langsung memanggil signOut() dan menolak sesi.</li></ul>
+        <ul><li>Setelah Firebase Auth berhasil, web memantau /users/{uid} secara live (onValue) dan menyinkronkan .info/serverTimeOffset.</li><li>Jika profil absen atau active berubah menjadi false saat sesi berjalan, web langsung memanggil signOut().</li></ul>
       </div>
       <div class="card">
         <p class="eyebrow">BACA SENSOR MANUAL</p>
@@ -226,7 +226,7 @@
           <span class="card-dot link"></span>
           <h3>Handshake Nonce 10 Detik</h3>
         </div>
-        <ul><li>Tombol Baca Manual menulis readSensorNonce baru ke /commands dan menunggu ackReadSensorNonce.</li><li>ESP32 mengirim pembacaan terbaru sekaligus memperbarui /sensorLogs.</li></ul>
+        <ul><li>Tombol Baca Sensor Manual menulis readSensorNonce baru ke /commands dan menunggu ackReadSensorNonce.</li><li>ESP32 mengirim pembacaan terbaru sekaligus memperbarui /sensorLogs.</li></ul>
       </div>
       <div class="card">
         <p class="eyebrow">OTOMASI PARALEL</p>
@@ -239,7 +239,7 @@
     </section>
     <footer class="footer">
       <span>TPST UNDIP · Sistem Monitoring &amp; Kontrol Fermentasi Pupuk Organik</span>
-      <span>Profil: tpst-undip · Sumber: src/services/firebasePaths.ts &amp; database.rules.json</span>
+      <span>Profil: tpst-undip · Sumber: src/config/firebasePaths.ts &amp; database.rules.json</span>
     </footer>
   </div>
 </body>

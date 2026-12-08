@@ -20,6 +20,7 @@ export function DataSourcePanel({ sectionNumber = 3 }: DataSourcePanelProps) {
   const navigate = useNavigate();
 
   const [resetOpen, setResetOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -40,10 +41,20 @@ export function DataSourcePanel({ sectionNumber = 3 }: DataSourcePanelProps) {
   };
 
   const handleConfirmReset = async () => {
-    if (!repository.resetSimulationData) return;
-    setResetOpen(false);
-    await repository.resetSimulationData();
-    setStatusMsg('Data simulasi berhasil dikembalikan ke kondisi awal.');
+    if (!repository.resetSimulationData || resetting) return;
+    setErrorMsg(null);
+    setStatusMsg(null);
+    setResetting(true);
+    try {
+      await repository.resetSimulationData();
+      setResetOpen(false);
+      setStatusMsg('Data simulasi berhasil dikembalikan ke kondisi awal.');
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal mereset data simulasi.');
+      setResetOpen(false);
+    } finally {
+      setResetting(false);
+    }
   };
 
   return (
@@ -166,8 +177,11 @@ export function DataSourcePanel({ sectionNumber = 3 }: DataSourcePanelProps) {
         description="Seluruh perubahan Batch Produksi, Catatan Batch, Log Sensor simulasi, dan akun demo lokal di localStorage akan dikembalikan ke data awal."
         confirmLabel="Ya, Reset Data Simulasi"
         variant="warning"
+        loading={resetting}
         onConfirm={() => void handleConfirmReset()}
-        onCancel={() => setResetOpen(false)}
+        onCancel={() => {
+          if (!resetting) setResetOpen(false);
+        }}
       />
     </section>
   );

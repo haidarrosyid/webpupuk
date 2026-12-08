@@ -5,16 +5,19 @@ import { CreateBatchModal } from '../components/batches/CreateBatchModal';
 import { HarvestModal } from '../components/batches/HarvestModal';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { useAuth } from '../contexts/AuthContext';
-import { useMonitoring } from '../contexts/MonitoringContext';
+import { useMonitoring, useNowMs } from '../contexts/MonitoringContext';
 import type { Batch, BatchType, CreateBatchInput, HarvestBatchInput } from '../types/monitoring';
 
 export function BatchesPage() {
   const { repository, user } = useAuth();
-  const { batches, nowMs } = useMonitoring();
+  const { batches, batchesLoading } = useMonitoring();
+  const nowMs = useNowMs();
 
   const [createType, setCreateType] = useState<BatchType | null>(null);
   const [harvestTarget, setHarvestTarget] = useState<Batch | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Batch | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancellingBatch, setCancellingBatch] = useState(false);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
 
   const activeSolid = useMemo(
@@ -32,6 +35,7 @@ export function BatchesPage() {
 
   const activeCount = (activeSolid ? 1 : 0) + (activeLiquid ? 1 : 0);
   const authorName = user?.name ?? 'Operator TPST';
+  const authorUid = user?.uid ?? 'uid_operator_01';
 
   const handleCreateBatch = async (input: CreateBatchInput) => {
     setFeedbackError(null);
@@ -54,14 +58,24 @@ export function BatchesPage() {
     await repository.harvestBatch(batchId, input);
   };
 
+  const handleRequestCancel = (batch: Batch) => {
+    setCancelReason('');
+    setCancelTarget(batch);
+  };
+
   const handleConfirmCancel = async () => {
-    if (!cancelTarget) return;
+    if (!cancelTarget || cancellingBatch) return;
     setFeedbackError(null);
+    setCancellingBatch(true);
     try {
-      await repository.cancelBatch(cancelTarget.id, 'Dibatalkan oleh pengguna', authorName);
+      const reasonText = cancelReason.trim() || 'Dibatalkan oleh pengguna';
+      await repository.cancelBatch(cancelTarget.id, reasonText, authorName);
       setCancelTarget(null);
+      setCancelReason('');
     } catch (err) {
       setFeedbackError(err instanceof Error ? err.message : 'Gagal membatalkan batch.');
+    } finally {
+      setCancellingBatch(false);
     }
   };
 
@@ -80,10 +94,10 @@ export function BatchesPage() {
         <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-500/40 bg-brand-50 px-3.5 py-1.5 text-brand-800">
             <span className="h-2 w-2 rounded-full bg-brand-500" aria-hidden="true" />
-            {activeCount} Batch Aktif
+            <span className="metric-value">{activeCount}</span> Batch Aktif
           </span>
           <span className="rounded-full border border-surface-border bg-surface-canvas px-3.5 py-1.5 text-slate-700">
-            {archivedBatches.length} Arsip Batch
+            <span className="metric-value">{archivedBatches.length}</span> Arsip Batch
           </span>
         </div>
       </header>
@@ -97,35 +111,48 @@ export function BatchesPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <ActiveBatchCard
-          type="solid"
-          batch={activeSolid}
-          nowMs={nowMs}
-          onStartNew={(t) => setCreateType(t)}
-          onAddNote={handleAddNote}
-          onRequestHarvest={(b) => setHarvestTarget(b)}
-          onRequestCancel={(b) => setCancelTarget(b)}
-        />
+      {batchesLoading ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pro-card border-hydro-200 bg-hydro-50 px-5 py-6 text-sm font-semibold text-hydro-900"
+        >
+          Memuat daftar Batch Produksi...
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <ActiveBatchCard
+              type="solid"
+              batch={activeSolid}
+              nowMs={nowMs}
+              onStartNew={(t) => setCreateType(t)}
+              onAddNote={handleAddNote}
+              onRequestHarvest={(b) => setHarvestTarget(b)}
+              onRequestCancel={handleRequestCancel}
+            />
 
-        <ActiveBatchCard
-          type="liquid"
-          batch={activeLiquid}
-          nowMs={nowMs}
-          onStartNew={(t) => setCreateType(t)}
-          onAddNote={handleAddNote}
-          onRequestHarvest={(b) => setHarvestTarget(b)}
-          onRequestCancel={(b) => setCancelTarget(b)}
-        />
-      </div>
+            <ActiveBatchCard
+              type="liquid"
+              batch={activeLiquid}
+              nowMs={nowMs}
+              onStartNew={(t) => setCreateType(t)}
+              onAddNote={handleAddNote}
+              onRequestHarvest={(b) => setHarvestTarget(b)}
+              onRequestCancel={handleRequestCancel}
+            />
+          </div>
 
-      <BatchHistoryTable archivedBatches={archivedBatches} />
+          <BatchHistoryTable archivedBatches={archivedBatches} />
+        </>
+      )}
 
       <CreateBatchModal
         open={createType !== null}
         type={createType ?? 'solid'}
         existingBatches={batches}
-        createdBy={authorName}
+        createdBy={authorUid}
+        createdByName={authorName}
         onSubmit={handleCreateBatch}
         onClose={() => setCreateType(null)}
       />
@@ -143,9 +170,31 @@ export function BatchesPage() {
         description="Batch yang dibatalkan akan dipindahkan ke Arsip Batch Produksi dan slot fermentasi dapat dipakai untuk batch baru."
         confirmLabel="Ya, Batalkan Batch"
         variant="warning"
+        loading={cancellingBatch}
         onConfirm={() => void handleConfirmCancel()}
-        onCancel={() => setCancelTarget(null)}
-      />
+        onCancel={() => {
+          if (!cancellingBatch) {
+            setCancelTarget(null);
+            setCancelReason('');
+          }
+        }}
+      >
+        <div className="mt-4">
+          <label htmlFor="cancel-batch-reason" className="block text-xs font-bold text-[#0F1F16]">
+            Alasan Pembatalan (Opsional)
+          </label>
+          <textarea
+            id="cancel-batch-reason"
+            rows={2}
+            maxLength={400}
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+            disabled={cancellingBatch}
+            placeholder="Contoh: Kontaminasi bahan baku atau jadwal ulang fermentasi..."
+            className="mt-1 w-full rounded-xl border border-surface-input bg-white p-2.5 text-sm text-[#0F1F16] focus:border-brand-700 disabled:bg-slate-100"
+          />
+        </div>
+      </ConfirmModal>
     </div>
   );
 }

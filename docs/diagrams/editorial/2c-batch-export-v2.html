@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Siklus Hidup Batch Fermentasi dan Ekspor Laporan CSV · TPST UNDIP</title>
+  <title>Alur Hidup Batch Produksi dan Export Laporan CSV · TPST UNDIP</title>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -117,11 +117,11 @@
 <body>
   <div class="frame">
     <p class="eyebrow">2c · Activity Swimlane Batch Produksi &amp; Export CSV · TPST UNDIP</p>
-    <h1>Siklus Hidup Batch Fermentasi dan Ekspor Laporan CSV</h1>
+    <h1>Alur Hidup Batch Produksi dan Export Laporan CSV</h1>
     <div class="diagram-container">
       <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="swimlane-batch-export-2c-title swimlane-batch-export-2c-desc">
         <title id="swimlane-batch-export-2c-title">Swimlane Manajemen Batch Produksi dan Export CSV</title>
-        <desc id="swimlane-batch-export-2c-desc">Diagram swimlane tiga jalur yang memetakan pembuatan batch aktif, tiga cabang independen catatan panen dan pembatalan, hingga kueri sensorLogs terindeks dan ekspor CSV.</desc>
+        <desc id="swimlane-batch-export-2c-desc">Diagram swimlane tiga jalur yang memetakan pembuatan batch aktif, tiga cabang independen catatan panen dan pembatalan, hingga kueri sensorLogs terindeks dan Export CSV.</desc>
         <defs>
           <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3E5549"/></marker>
           <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#137035"/></marker>
@@ -178,7 +178,7 @@
         <rect x="212" y="288" width="44" height="12" rx="2" fill="none" stroke="#0F1F16" stroke-opacity="0.40" stroke-width="0.8"/>
         <text x="234" y="297" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GUARD</text>
         <text x="292" y="316" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">Cek Invarian Aktif</text>
-        <text x="292" y="332" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">maks 1 active/tipe</text>
+        <text x="292" y="332" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">maks 1 active/jenis</text>
         <text x="292" y="346" fill="#475E52" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">tolak jika duplikat</text>
         <rect x="204" y="484" width="176" height="80" rx="6" fill="#F4F8F5"/>
         <rect x="204" y="484" width="176" height="80" rx="6" fill="rgba(19,112,53,0.08)" stroke="#137035" stroke-width="1.2"/>
@@ -241,9 +241,9 @@
         <p class="eyebrow">INVARIAN BATCH AKTIF</p>
         <div class="card-header">
           <span class="card-dot accent"></span>
-          <h3>Satu Batch per Tipe</h3>
+          <h3>Satu Batch per Jenis</h3>
         </div>
-        <ul><li>Sistem menjaga maksimal 1 batch aktif untuk pupuk padat (solid) dan 1 untuk cair (liquid).</li><li>Status awal selalu active; cabang Catat, Panen (harvested), dan Batal (cancelled) berdiri sejajar.</li></ul>
+        <ul><li>Sistem menjaga maksimal 1 batch aktif untuk Pupuk Padat (solid) dan 1 untuk Pupuk Cair (liquid).</li><li>Status awal selalu active; cabang Catat, Panen (harvested), dan Batal (cancelled) berdiri sejajar.</li></ul>
       </div>
       <div class="card">
         <p class="eyebrow">KUERI TERINDEKS</p>
@@ -251,7 +251,7 @@
           <span class="card-dot link"></span>
           <h3>Timestamp Range Query</h3>
         </div>
-        <ul><li>Riwayat membaca /sensorLogs menggunakan indeks timestamp dari startDate hingga actualHarvestDate.</li><li>Batas aman 2000 entri menjaga performa browser saat merender grafik dan ekspor.</li></ul>
+        <ul><li>Riwayat membaca /sensorLogs menggunakan indeks timestamp dari startDate hingga actualHarvestDate.</li><li>Batas aman 2000 entri menjaga performa browser saat merender 5 grafik dan Export CSV.</li></ul>
       </div>
       <div class="card">
         <p class="eyebrow">KONVERSI CSV</p>
@@ -264,7 +264,7 @@
     </section>
     <footer class="footer">
       <span>TPST UNDIP · Sistem Monitoring &amp; Kontrol Fermentasi Pupuk Organik</span>
-      <span>Profil: tpst-undip · Sumber: src/services/firebasePaths.ts &amp; database.rules.json</span>
+      <span>Profil: tpst-undip · Sumber: src/config/firebasePaths.ts &amp; database.rules.json</span>
     </footer>
   </div>
 </body>

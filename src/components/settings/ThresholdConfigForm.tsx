@@ -79,6 +79,7 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
 
       {error && (
         <div
+          id="cfg-error"
           role="alert"
           className="mt-3 rounded-xl border border-amber-400 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-950"
         >
@@ -96,18 +97,20 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
         </div>
       )}
 
-      <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-4">
+      <form noValidate onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-4">
         <div>
           <label htmlFor="cfg-moisture" className="block text-xs font-bold text-[#0F1F16]">
             Ambang Batas Kelembapan Pupuk Padat (%)
           </label>
-          <p className="mt-0.5 text-[11px] text-slate-600">
+          <p id="cfg-moisture-hint" className="mt-0.5 text-[11px] text-slate-600">
             Default operasional 50% (dapat disesuaikan ke 5% bila mengikuti kalibrasi awal alat).
           </p>
           <input
             id="cfg-moisture"
             type="number"
             step="0.5"
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'cfg-moisture-hint cfg-error' : 'cfg-moisture-hint'}
             value={moistureThreshold}
             onChange={(e) => setMoistureThreshold(e.target.value)}
             className="metric-value mt-1.5 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
@@ -123,6 +126,8 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
               id="cfg-ph-min"
               type="number"
               step="0.1"
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'cfg-error' : undefined}
               value={phMin}
               onChange={(e) => setPhMin(e.target.value)}
               className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
@@ -136,6 +141,8 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
               id="cfg-ph-max"
               type="number"
               step="0.1"
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'cfg-error' : undefined}
               value={phMax}
               onChange={(e) => setPhMax(e.target.value)}
               className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
@@ -152,6 +159,8 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
               id="cfg-tank-empty"
               type="number"
               step="1"
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'cfg-error' : undefined}
               value={tankEmptyDistanceCm}
               onChange={(e) => setTankEmptyDistanceCm(e.target.value)}
               className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
@@ -165,6 +174,8 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
               id="cfg-tank-full"
               type="number"
               step="1"
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'cfg-error' : undefined}
               value={tankFullDistanceCm}
               onChange={(e) => setTankFullDistanceCm(e.target.value)}
               className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
@@ -178,6 +189,8 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
               id="cfg-tank-cap"
               type="number"
               step="1"
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'cfg-error' : undefined}
               value={tankCapacityLiters}
               onChange={(e) => setTankCapacityLiters(e.target.value)}
               className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
@@ -194,6 +207,8 @@ export function ThresholdConfigForm({ config, onSave }: ThresholdConfigFormProps
             type="number"
             step="5"
             min="10"
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'cfg-error' : undefined}
             value={staleTimeoutSec}
             onChange={(e) => setStaleTimeoutSec(e.target.value)}
             className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"

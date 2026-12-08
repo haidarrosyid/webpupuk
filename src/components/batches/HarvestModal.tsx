@@ -2,7 +2,7 @@ import { X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
 import type { Batch, HarvestBatchInput } from '../../types/monitoring';
-import { toDateInputValue } from '../../utils/dateFormatting';
+import { parseWibDateEndMs, toDateInputValue } from '../../utils/dateFormatting';
 
 export interface HarvestModalProps {
   batch: Batch | null;
@@ -39,17 +39,32 @@ export function HarvestModal({ batch, author, onSubmit, onClose }: HarvestModalP
 
   if (!batch) return null;
 
+  const parsedYieldPreview = Number(yieldValue);
+  const estimatedRatioPct =
+    yieldValue.trim() !== '' &&
+    Number.isFinite(parsedYieldPreview) &&
+    parsedYieldPreview >= 0 &&
+    batch.inputAmount > 0
+      ? Math.round((parsedYieldPreview / batch.inputAmount) * 100)
+      : null;
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
 
     const parsedYield = Number(yieldValue);
-    if (!Number.isFinite(parsedYield) || parsedYield < 0) {
+    if (yieldValue.trim() === '' || !Number.isFinite(parsedYield) || parsedYield < 0) {
       setError('Jumlah hasil panen harus berupa angka non-negatif.');
       return;
     }
 
-    const actualMs = new Date(`${dateStr}T23:59:59.999`).getTime();
+    const nowMs = Date.now();
+    const todayWib = toDateInputValue(nowMs);
+    const actualMs =
+      dateStr === todayWib
+        ? Math.max(batch.startDate, nowMs)
+        : parseWibDateEndMs(dateStr);
+
     if (!Number.isFinite(actualMs) || actualMs < batch.startDate) {
       setError('Tanggal panen aktual tidak boleh lebih awal dari tanggal mulai batch.');
       return;
@@ -71,9 +86,11 @@ export function HarvestModal({ batch, author, onSubmit, onClose }: HarvestModalP
     }
   };
 
+  const errorId = error ? 'harvest-modal-error' : undefined;
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D261C]/60 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-shell-bg/60 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="harvest-modal-title"
@@ -81,7 +98,7 @@ export function HarvestModal({ batch, author, onSubmit, onClose }: HarvestModalP
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-surface-border bg-white p-6 shadow-2xl"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-surface-border bg-white p-6 shadow-2xl"
       >
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -104,6 +121,7 @@ export function HarvestModal({ batch, author, onSubmit, onClose }: HarvestModalP
 
         {error && (
           <div
+            id="harvest-modal-error"
             role="alert"
             className="mt-4 rounded-xl border border-amber-400 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-950"
           >
@@ -111,7 +129,7 @@ export function HarvestModal({ batch, author, onSubmit, onClose }: HarvestModalP
           </div>
         )}
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-4">
+        <form noValidate onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-4">
           <div>
             <label htmlFor="harvest-yield" className="block text-xs font-bold text-[#0F1F16]">
               Jumlah Hasil Panen ({batch.harvestUnit})
@@ -123,11 +141,19 @@ export function HarvestModal({ batch, author, onSubmit, onClose }: HarvestModalP
               step="0.1"
               min="0"
               required
+              aria-invalid={Boolean(error)}
+              aria-describedby={errorId}
               value={yieldValue}
               onChange={(e) => setYieldValue(e.target.value)}
               placeholder={`Contoh: ${Math.round(batch.inputAmount * 0.7)}`}
               className="metric-value mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
             />
+            {estimatedRatioPct !== null && (
+              <p className="mt-1 text-xs font-semibold text-brand-800">
+                Estimasi rasio rendemen:{' '}
+                <span className="metric-value">{estimatedRatioPct}%</span> dari bahan masuk
+              </p>
+            )}
           </div>
 
           <div>
@@ -138,6 +164,8 @@ export function HarvestModal({ batch, author, onSubmit, onClose }: HarvestModalP
               id="harvest-date"
               type="date"
               required
+              aria-invalid={Boolean(error)}
+              aria-describedby={errorId}
               value={dateStr}
               onChange={(e) => setDateStr(e.target.value)}
               className="mt-1 min-h-[44px] w-full rounded-xl border border-surface-input bg-white px-3 text-sm"
@@ -158,18 +186,19 @@ export function HarvestModal({ batch, author, onSubmit, onClose }: HarvestModalP
             />
           </div>
 
-          <div className="flex justify-end gap-2.5 pt-2">
+          <div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:justify-end">
             <button
               type="button"
+              disabled={submitting}
               onClick={onClose}
-              className="min-h-[44px] rounded-xl border border-surface-input bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 active:bg-slate-100"
+              className="min-h-[44px] rounded-xl border border-surface-input bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 active:bg-slate-100 disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[44px] rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-800 active:bg-shell-bg"
+              className="min-h-[44px] rounded-xl bg-brand-700 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-800 active:bg-shell-bg disabled:border disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600"
             >
               {submitting ? 'Menyimpan...' : 'Simpan Hasil Panen'}
             </button>

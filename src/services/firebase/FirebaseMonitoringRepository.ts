@@ -28,6 +28,7 @@ import {
 import { FIREBASE_PATHS } from '../../config/firebasePaths';
 import {
   assertValidCreateBatchInput,
+  assertValidFirebaseUid,
   assertValidHarvestBatchInput,
   assertValidSystemConfig,
   resolveCommandDomainKeys,
@@ -42,7 +43,9 @@ import type {
   DataSourceMode,
   DeviceStatus,
   HarvestBatchInput,
+  ReadingSource,
   SensorLog,
+  SensorLogActuators,
   SensorSnapshot,
   SystemConfig,
   UserProfile,
@@ -54,6 +57,7 @@ import type {
 } from '../repository/MonitoringRepository';
 
 interface PendingWaiter {
+  keys: string[];
   timeoutId: ReturnType<typeof setTimeout>;
   unsub?: Unsubscribe;
   reject: (err: Error) => void;
@@ -65,32 +69,130 @@ const FALLBACK_DEVICE: DeviceStatus = createDefaultDeviceStatus(
 const FALLBACK_SENSOR: SensorSnapshot = createDefaultSensorSnapshot();
 const FALLBACK_ACTUATORS: ActuatorReportedState = createDefaultActuatorState();
 const FALLBACK_COMMANDS: ActuatorCommands = createDefaultActuatorCommands();
+const FALLBACK_LOG_ACTUATORS: SensorLogActuators = {
+  shredder: false,
+  waterPump: false,
+  mixerRunning: false,
+  dosingPhUp: false,
+  dosingPhDown: false,
+};
+
+function toFiniteNumber(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function normalizeReadingSource(value: unknown): ReadingSource {
+  if (value === 'manual' || value === 'auto' || value === 'periodic') {
+    return value;
+  }
+  return 'periodic';
+}
+
+function normalizeSensorSnapshot(raw?: Partial<SensorSnapshot> | null): SensorSnapshot {
+  const solidRaw = raw?.solid;
+  const liquidRaw = raw?.liquid;
+  const powerRaw = raw?.power;
+  const solidEc =
+    typeof solidRaw?.ec === 'number' && Number.isFinite(solidRaw.ec) ? solidRaw.ec : undefined;
+
+  return {
+    timestamp: toFiniteNumber(raw?.timestamp, FALLBACK_SENSOR.timestamp),
+    ...(typeof raw?.ackReadSensorNonce === 'number' && Number.isFinite(raw.ackReadSensorNonce)
+      ? { ackReadSensorNonce: raw.ackReadSensorNonce }
+      : {}),
+    source: normalizeReadingSource(raw?.source),
+    solid: {
+      nitrogen: toFiniteNumber(solidRaw?.nitrogen, FALLBACK_SENSOR.solid.nitrogen),
+      phosphorus: toFiniteNumber(solidRaw?.phosphorus, FALLBACK_SENSOR.solid.phosphorus),
+      potassium: toFiniteNumber(solidRaw?.potassium, FALLBACK_SENSOR.solid.potassium),
+      temperature: toFiniteNumber(solidRaw?.temperature, FALLBACK_SENSOR.solid.temperature),
+      moisture: toFiniteNumber(solidRaw?.moisture, FALLBACK_SENSOR.solid.moisture),
+      ...(solidEc !== undefined ? { ec: solidEc } : {}),
+    },
+    liquid: {
+      ph: toFiniteNumber(liquidRaw?.ph, FALLBACK_SENSOR.liquid.ph),
+      tds: toFiniteNumber(liquidRaw?.tds, FALLBACK_SENSOR.liquid.tds),
+      distanceCm: toFiniteNumber(liquidRaw?.distanceCm, FALLBACK_SENSOR.liquid.distanceCm),
+    },
+    power: {
+      voltageV: toFiniteNumber(powerRaw?.voltageV, FALLBACK_SENSOR.power.voltageV),
+      currentA: toFiniteNumber(powerRaw?.currentA, FALLBACK_SENSOR.power.currentA),
+      powerW: toFiniteNumber(powerRaw?.powerW, FALLBACK_SENSOR.power.powerW),
+      energyKwh: toFiniteNumber(powerRaw?.energyKwh, FALLBACK_SENSOR.power.energyKwh),
+    },
+  };
+}
+
+function normalizeSensorLog(id: string, raw?: Partial<Omit<SensorLog, 'id'>> | null): SensorLog {
+  const base = normalizeSensorSnapshot(raw);
+  const act = raw?.actuators;
+  return {
+    id,
+    timestamp: base.timestamp,
+    source: base.source,
+    solid: base.solid,
+    liquid: base.liquid,
+    power: base.power,
+    actuators: {
+      shredder: typeof act?.shredder === 'boolean' ? act.shredder : FALLBACK_LOG_ACTUATORS.shredder,
+      waterPump:
+        typeof act?.waterPump === 'boolean' ? act.waterPump : FALLBACK_LOG_ACTUATORS.waterPump,
+      mixerRunning:
+        typeof act?.mixerRunning === 'boolean'
+          ? act.mixerRunning
+          : FALLBACK_LOG_ACTUATORS.mixerRunning,
+      dosingPhUp:
+        typeof act?.dosingPhUp === 'boolean' ? act.dosingPhUp : FALLBACK_LOG_ACTUATORS.dosingPhUp,
+      dosingPhDown:
+        typeof act?.dosingPhDown === 'boolean'
+          ? act.dosingPhDown
+          : FALLBACK_LOG_ACTUATORS.dosingPhDown,
+    },
+  };
+}
 
 function normalizeBatch(id: string, raw: Partial<Batch>): Batch {
   const inputUnit = raw.inputUnit === 'L' ? 'L' : 'kg';
   const harvestUnit = raw.harvestUnit === 'L' ? 'L' : raw.harvestUnit === 'kg' ? 'kg' : inputUnit;
-  const notes: BatchNote[] = Array.isArray(raw.notes)
+  const rawNotes = Array.isArray(raw.notes)
     ? raw.notes
     : raw.notes && typeof raw.notes === 'object'
       ? Object.values(raw.notes as Record<string, BatchNote>)
       : [];
+  const notes: BatchNote[] = rawNotes
+    .filter((n): n is BatchNote => Boolean(n) && typeof n.text === 'string')
+    .sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0));
 
   return {
     id: raw.id || id,
     code: raw.code ?? id,
     type: raw.type === 'liquid' ? 'liquid' : 'solid',
     status: raw.status === 'harvested' || raw.status === 'cancelled' ? raw.status : 'active',
-    startDate: typeof raw.startDate === 'number' ? raw.startDate : 0,
-    targetHarvestDate: typeof raw.targetHarvestDate === 'number' ? raw.targetHarvestDate : 0,
-    actualHarvestDate: typeof raw.actualHarvestDate === 'number' ? raw.actualHarvestDate : null,
+    startDate: toFiniteNumber(raw.startDate, 0),
+    targetHarvestDate: toFiniteNumber(raw.targetHarvestDate, 0),
+    actualHarvestDate:
+      typeof raw.actualHarvestDate === 'number' && Number.isFinite(raw.actualHarvestDate)
+        ? raw.actualHarvestDate
+        : null,
     inputMaterialDesc: raw.inputMaterialDesc ?? '',
-    inputAmount: typeof raw.inputAmount === 'number' ? raw.inputAmount : 0,
+    inputAmount: toFiniteNumber(raw.inputAmount, 0),
     inputUnit,
-    harvestYield: typeof raw.harvestYield === 'number' ? raw.harvestYield : null,
+    harvestYield:
+      typeof raw.harvestYield === 'number' && Number.isFinite(raw.harvestYield)
+        ? raw.harvestYield
+        : null,
     harvestUnit,
     createdBy: raw.createdBy ?? '',
+    ...(typeof raw.createdByName === 'string' && raw.createdByName.trim()
+      ? { createdByName: raw.createdByName.trim() }
+      : {}),
     notes,
   };
+}
+
+function createNoteId(prefix: string, timestampMs: number): string {
+  const entropy = Math.random().toString(36).slice(2, 6);
+  return `${prefix}_${timestampMs}_${entropy}`;
 }
 
 export class FirebaseMonitoringRepository implements MonitoringRepository {
@@ -99,7 +201,15 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
   private commandTimeoutMs: number;
   private activeUnsubs = new Set<Unsubscribe>();
   private pendingWaiters = new Map<string, PendingWaiter>();
+  private latestDomainSeq = new Map<string, number>();
+  private commandSeq = 0;
+  private emergencyStopSeq = 0;
+  private lastNonce = 0;
+  private serverTimeOffsetMs = 0;
+  private loginInFlight = false;
+  private disposed = false;
   private latestReportedActuators: ActuatorReportedState = { ...FALLBACK_ACTUATORS };
+  private latestCommandEmergencyStop = false;
   private latestSensorTimestamp = 0;
 
   constructor(auth: Auth, db: Database, commandTimeoutMs = 10_000) {
@@ -110,6 +220,10 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
 
   getMode(): DataSourceMode {
     return 'firebase';
+  }
+
+  private getServerNowMs(): number {
+    return Date.now() + this.serverTimeOffsetMs;
   }
 
   private trackUnsub(unsub: Unsubscribe): Unsubscribe {
@@ -127,14 +241,24 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
     if (waiter.unsub) {
       waiter.unsub();
     }
-    this.pendingWaiters.delete(key);
+    for (const k of waiter.keys) {
+      if (this.pendingWaiters.get(k) === waiter) {
+        this.pendingWaiters.delete(k);
+      }
+    }
     if (rejectReason) {
       waiter.reject(new Error(rejectReason));
     }
   }
 
   private clearAllWaiters(reason: string): void {
-    for (const key of Array.from(this.pendingWaiters.keys())) {
+    const seen = new Set<PendingWaiter>();
+    for (const [key, waiter] of Array.from(this.pendingWaiters.entries())) {
+      if (seen.has(waiter)) {
+        this.pendingWaiters.delete(key);
+        continue;
+      }
+      seen.add(waiter);
       this.clearWaiter(key, reason);
     }
   }
@@ -160,12 +284,17 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
   }
 
   async login(email: string, password: string): Promise<UserProfile> {
-    const cred = await signInWithEmailAndPassword(this.auth, email.trim(), password);
+    this.loginInFlight = true;
     try {
-      return await this.fetchUserProfile(cred.user.uid, cred.user.email ?? email.trim());
-    } catch (err) {
-      await signOut(this.auth).catch(() => {});
-      throw err;
+      const cred = await signInWithEmailAndPassword(this.auth, email.trim(), password);
+      try {
+        return await this.fetchUserProfile(cred.user.uid, cred.user.email ?? email.trim());
+      } catch (err) {
+        await signOut(this.auth).catch(() => {});
+        throw err;
+      }
+    } finally {
+      this.loginInFlight = false;
     }
   }
 
@@ -174,26 +303,112 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
   }
 
   subscribeAuth(callback: (user: UserProfile | null) => void): Unsubscribe {
+    this.disposed = false;
+    let unsubscribed = false;
+    let profileUnsub: Unsubscribe | null = null;
+
+    const detachProfileListener = () => {
+      if (profileUnsub) {
+        profileUnsub();
+        profileUnsub = null;
+      }
+    };
+
     const rawUnsub = onAuthStateChanged(this.auth, (fbUser) => {
+      detachProfileListener();
+      if (unsubscribed) return;
+
       if (!fbUser) {
         callback(null);
         return;
       }
-      this.fetchUserProfile(fbUser.uid, fbUser.email ?? '')
-        .then((profile) => callback(profile))
-        .catch(() => callback(null));
+
+      const uid = fbUser.uid;
+      const fallbackEmail = fbUser.email ?? '';
+      profileUnsub = this.trackUnsub(
+        onValue(
+          ref(this.db, FIREBASE_PATHS.userById(uid)),
+          (snap) => {
+            if (unsubscribed) return;
+            if (!snap.exists()) {
+              if (!this.loginInFlight) {
+                void signOut(this.auth).catch(() => {});
+              }
+              callback(null);
+              return;
+            }
+            const val = snap.val() as Partial<UserProfile>;
+            if (val.active !== true) {
+              if (!this.loginInFlight) {
+                void signOut(this.auth).catch(() => {});
+              }
+              callback(null);
+              return;
+            }
+            callback({
+              uid,
+              name: val.name ?? fallbackEmail,
+              email: val.email ?? fallbackEmail,
+              role: val.role === 'admin' ? 'admin' : 'operator',
+              active: true,
+            });
+          },
+          () => {
+            if (unsubscribed) return;
+            if (!this.loginInFlight) {
+              void signOut(this.auth).catch(() => {});
+            }
+            callback(null);
+          },
+        ),
+      );
     });
+
+    const trackedAuthUnsub = this.trackUnsub(() => {
+      unsubscribed = true;
+      detachProfileListener();
+      rawUnsub();
+    });
+
+    return trackedAuthUnsub;
+  }
+
+  subscribeServerTimeOffset(callback: (offsetMs: number) => void): Unsubscribe {
+    this.disposed = false;
+    const rawUnsub = onValue(
+      ref(this.db, '.info/serverTimeOffset'),
+      (snap) => {
+        const val = snap.exists() ? snap.val() : 0;
+        this.serverTimeOffsetMs = typeof val === 'number' && Number.isFinite(val) ? val : 0;
+        callback(this.serverTimeOffsetMs);
+      },
+      () => {
+        this.serverTimeOffsetMs = 0;
+        callback(0);
+      },
+    );
     return this.trackUnsub(rawUnsub);
   }
 
   subscribeDeviceStatus(callback: (status: DeviceStatus) => void): Unsubscribe {
+    this.disposed = false;
     const rawUnsub = onValue(
       ref(this.db, FIREBASE_PATHS.deviceStatus),
       (snap) => {
         const val = snap.exists() ? (snap.val() as Partial<DeviceStatus>) : {};
-        callback({ ...FALLBACK_DEVICE, ...val });
+        callback({
+          ...FALLBACK_DEVICE,
+          ...val,
+          ready: typeof val.ready === 'boolean' ? val.ready : FALLBACK_DEVICE.ready,
+          lastHeartbeat: toFiniteNumber(val.lastHeartbeat, FALLBACK_DEVICE.lastHeartbeat),
+        });
       },
-      () => callback({ ...FALLBACK_DEVICE }),
+      () => {
+        callback({
+          ...FALLBACK_DEVICE,
+          errorMessage: 'Akses ke status perangkat ditolak atau koneksi Firebase terputus.',
+        });
+      },
     );
     return this.trackUnsub(rawUnsub);
   }
@@ -203,13 +418,7 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
       ref(this.db, FIREBASE_PATHS.latestSensor),
       (snap) => {
         const val = snap.exists() ? (snap.val() as Partial<SensorSnapshot>) : {};
-        const merged: SensorSnapshot = {
-          ...FALLBACK_SENSOR,
-          ...val,
-          solid: { ...FALLBACK_SENSOR.solid, ...(val.solid ?? {}) },
-          liquid: { ...FALLBACK_SENSOR.liquid, ...(val.liquid ?? {}) },
-          power: { ...FALLBACK_SENSOR.power, ...(val.power ?? {}) },
-        };
+        const merged = normalizeSensorSnapshot(val);
         this.latestSensorTimestamp = merged.timestamp;
         callback(merged);
       },
@@ -223,7 +432,15 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
       ref(this.db, FIREBASE_PATHS.reportedActuators),
       (snap) => {
         const val = snap.exists() ? (snap.val() as Partial<ActuatorReportedState>) : {};
-        this.latestReportedActuators = { ...FALLBACK_ACTUATORS, ...val };
+        this.latestReportedActuators = {
+          ...FALLBACK_ACTUATORS,
+          ...val,
+          mixerTimerRemainingSec: toFiniteNumber(
+            val.mixerTimerRemainingSec,
+            FALLBACK_ACTUATORS.mixerTimerRemainingSec,
+          ),
+          updatedAt: toFiniteNumber(val.updatedAt, FALLBACK_ACTUATORS.updatedAt),
+        };
         callback({ ...this.latestReportedActuators });
       },
       () => callback({ ...FALLBACK_ACTUATORS }),
@@ -236,7 +453,14 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
       ref(this.db, FIREBASE_PATHS.commands),
       (snap) => {
         const val = snap.exists() ? (snap.val() as Partial<ActuatorCommands>) : {};
-        callback({ ...FALLBACK_COMMANDS, ...val });
+        const next: ActuatorCommands = {
+          ...FALLBACK_COMMANDS,
+          ...val,
+          readSensorNonce: toFiniteNumber(val.readSensorNonce, FALLBACK_COMMANDS.readSensorNonce),
+          requestedAt: toFiniteNumber(val.requestedAt, FALLBACK_COMMANDS.requestedAt),
+        };
+        this.latestCommandEmergencyStop = next.emergencyStop;
+        callback(next);
       },
       () => callback({ ...FALLBACK_COMMANDS }),
     );
@@ -298,9 +522,17 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
   }
 
   async requestManualSensorRead(requestedBy: string): Promise<SensorSnapshot> {
-    const nonce = Date.now();
+    if (this.disposed) {
+      throw new Error('Koneksi Firebase ditutup.');
+    }
+    const nonce = Math.max(Date.now(), this.lastNonce + 1);
+    this.lastNonce = nonce;
     const prevTimestamp = this.latestSensorTimestamp;
     const waiterKey = 'readSensorNonce';
+    const mySeq = ++this.commandSeq;
+    const estopEpoch = this.emergencyStopSeq;
+
+    this.latestDomainSeq.set(waiterKey, mySeq);
     this.clearWaiter(
       waiterKey,
       'Permintaan Baca Sensor Manual sebelumnya digantikan oleh permintaan baru.',
@@ -312,38 +544,50 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
       requestedAt: serverTimestamp(),
     });
 
+    if (this.disposed) {
+      throw new Error('Koneksi Firebase ditutup.');
+    }
+    if (this.emergencyStopSeq !== estopEpoch) {
+      throw new Error('Perintah dibatalkan karena Emergency Stop ditekan.');
+    }
+    if (this.latestDomainSeq.get(waiterKey) !== mySeq) {
+      throw new Error('Permintaan Baca Sensor Manual sebelumnya digantikan oleh permintaan baru.');
+    }
+
+    const fallbackFloorTs =
+      prevTimestamp > 0 ? prevTimestamp : Math.max(0, this.getServerNowMs() - 2_000);
+
     return new Promise<SensorSnapshot>((resolve, reject) => {
       let settled = false;
-      let unsub: Unsubscribe | undefined;
+      let trackedUnsub: Unsubscribe | undefined;
 
       const cleanup = () => {
-        this.pendingWaiters.delete(waiterKey);
-        if (unsub) unsub();
+        const current = this.pendingWaiters.get(waiterKey);
+        if (current) {
+          clearTimeout(current.timeoutId);
+          this.pendingWaiters.delete(waiterKey);
+        }
+        if (trackedUnsub) {
+          trackedUnsub();
+          trackedUnsub = undefined;
+        }
       };
 
-      unsub = onValue(
+      const rawUnsub = onValue(
         ref(this.db, FIREBASE_PATHS.latestSensor),
         (snap) => {
           if (settled || !snap.exists()) return;
           const raw = snap.val() as Partial<SensorSnapshot>;
-          const merged: SensorSnapshot = {
-            ...FALLBACK_SENSOR,
-            ...raw,
-            solid: { ...FALLBACK_SENSOR.solid, ...(raw.solid ?? {}) },
-            liquid: { ...FALLBACK_SENSOR.liquid, ...(raw.liquid ?? {}) },
-            power: { ...FALLBACK_SENSOR.power, ...(raw.power ?? {}) },
-          };
+          const merged = normalizeSensorSnapshot(raw);
           const hasAckNonce =
             raw.ackReadSensorNonce !== undefined && raw.ackReadSensorNonce !== null;
           const isAcknowledged = hasAckNonce
             ? raw.ackReadSensorNonce === nonce
-            : merged.timestamp > prevTimestamp;
+            : merged.timestamp > fallbackFloorTs;
 
           if (isAcknowledged) {
             settled = true;
             this.latestSensorTimestamp = merged.timestamp;
-            const existing = this.pendingWaiters.get(waiterKey);
-            if (existing) clearTimeout(existing.timeoutId);
             cleanup();
             resolve(merged);
           }
@@ -351,15 +595,15 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
         (err) => {
           if (settled) return;
           settled = true;
-          const existing = this.pendingWaiters.get(waiterKey);
-          if (existing) clearTimeout(existing.timeoutId);
           cleanup();
           reject(err);
         },
       );
+      trackedUnsub = this.trackUnsub(rawUnsub);
 
       if (settled) {
-        if (unsub) unsub();
+        trackedUnsub();
+        trackedUnsub = undefined;
         return;
       }
 
@@ -370,7 +614,12 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
         reject(new Error('Pembacaan sensor manual timeout setelah 10 detik.'));
       }, this.commandTimeoutMs);
 
-      this.pendingWaiters.set(waiterKey, { timeoutId, unsub, reject });
+      this.pendingWaiters.set(waiterKey, {
+        keys: [waiterKey],
+        timeoutId,
+        unsub: trackedUnsub,
+        reject,
+      });
     });
   }
 
@@ -378,9 +627,20 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
     patch: ActuatorCommandPatch,
     requestedBy: string,
   ): Promise<ActuatorReportedState> {
+    if (this.disposed) {
+      throw new Error('Koneksi Firebase ditutup.');
+    }
+    if (this.latestReportedActuators.emergencyStop || this.latestCommandEmergencyStop) {
+      throw new Error('Emergency Stop aktif: reset Emergency Stop sebelum mengontrol aktuator.');
+    }
+
     const prev = { ...this.latestReportedActuators };
     const domainKeys = resolveCommandDomainKeys(patch);
+    const mySeq = ++this.commandSeq;
+    const estopEpoch = this.emergencyStopSeq;
+
     for (const key of domainKeys) {
+      this.latestDomainSeq.set(key, mySeq);
       this.clearWaiter(key, 'Perintah sebelumnya digantikan oleh perintah terbaru.');
     }
 
@@ -390,20 +650,39 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
       requestedAt: serverTimestamp(),
     });
 
+    if (this.disposed) {
+      throw new Error('Koneksi Firebase ditutup.');
+    }
+    if (
+      this.emergencyStopSeq !== estopEpoch ||
+      this.latestCommandEmergencyStop ||
+      this.latestReportedActuators.emergencyStop
+    ) {
+      throw new Error('Perintah dibatalkan karena Emergency Stop ditekan.');
+    }
+    if (domainKeys.some((k) => this.latestDomainSeq.get(k) !== mySeq)) {
+      throw new Error('Perintah sebelumnya digantikan oleh perintah terbaru.');
+    }
+
     return new Promise<ActuatorReportedState>((resolve, reject) => {
       let settled = false;
-      let unsub: Unsubscribe | undefined;
+      let trackedUnsub: Unsubscribe | undefined;
 
       const cleanup = () => {
         for (const k of domainKeys) {
           const w = this.pendingWaiters.get(k);
-          if (w) clearTimeout(w.timeoutId);
-          this.pendingWaiters.delete(k);
+          if (w && w.reject === reject) {
+            clearTimeout(w.timeoutId);
+            this.pendingWaiters.delete(k);
+          }
         }
-        if (unsub) unsub();
+        if (trackedUnsub) {
+          trackedUnsub();
+          trackedUnsub = undefined;
+        }
       };
 
-      unsub = onValue(
+      const rawUnsub = onValue(
         ref(this.db, FIREBASE_PATHS.reportedActuators),
         (snap) => {
           if (settled || !snap.exists()) return;
@@ -430,9 +709,11 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
           reject(err);
         },
       );
+      trackedUnsub = this.trackUnsub(rawUnsub);
 
       if (settled) {
-        if (unsub) unsub();
+        trackedUnsub();
+        trackedUnsub = undefined;
         return;
       }
 
@@ -440,16 +721,25 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
         if (settled) return;
         settled = true;
         cleanup();
-        const rollbackPayload: Record<string, unknown> = {
-          requestedBy,
-          requestedAt: serverTimestamp(),
-        };
-        if (patch.shredder !== undefined) rollbackPayload.shredder = prev.shredder;
-        if (patch.mixerMode !== undefined) rollbackPayload.mixerMode = prev.mixerMode;
-        if (patch.mixerManualRun !== undefined) {
-          rollbackPayload.mixerManualRun = prev.mixerMode === 'MANUAL' ? prev.mixerRunning : false;
+        const shouldSkipRollback =
+          this.disposed ||
+          this.emergencyStopSeq !== estopEpoch ||
+          this.latestCommandEmergencyStop ||
+          this.latestReportedActuators.emergencyStop;
+
+        if (!shouldSkipRollback) {
+          const rollbackPayload: Record<string, unknown> = {
+            requestedBy,
+            requestedAt: serverTimestamp(),
+          };
+          if (patch.shredder !== undefined) rollbackPayload.shredder = prev.shredder;
+          if (patch.mixerMode !== undefined) rollbackPayload.mixerMode = prev.mixerMode;
+          if (patch.mixerManualRun !== undefined) {
+            rollbackPayload.mixerManualRun =
+              prev.mixerMode === 'MANUAL' ? prev.mixerRunning : false;
+          }
+          void update(ref(this.db, FIREBASE_PATHS.commands), rollbackPayload).catch(() => {});
         }
-        void update(ref(this.db, FIREBASE_PATHS.commands), rollbackPayload);
         reject(
           new Error(
             'Perangkat tidak merespons dalam 10 detik. Perintah dibatalkan (rollback) demi keamanan.',
@@ -457,7 +747,12 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
         );
       }, this.commandTimeoutMs);
 
-      const waiter: PendingWaiter = { timeoutId, unsub, reject };
+      const waiter: PendingWaiter = {
+        keys: domainKeys,
+        timeoutId,
+        unsub: trackedUnsub,
+        reject,
+      };
       for (const k of domainKeys) {
         this.pendingWaiters.set(k, waiter);
       }
@@ -465,6 +760,8 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
   }
 
   async triggerEmergencyStop(requestedBy: string): Promise<void> {
+    this.emergencyStopSeq += 1;
+    this.latestCommandEmergencyStop = true;
     this.clearAllWaiters('Perintah dibatalkan karena Emergency Stop ditekan.');
     await update(ref(this.db, FIREBASE_PATHS.commands), {
       emergencyStop: true,
@@ -483,6 +780,7 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
       requestedBy,
       requestedAt: serverTimestamp(),
     });
+    this.latestCommandEmergencyStop = false;
   }
 
   async updateConfig(config: SystemConfig): Promise<void> {
@@ -492,6 +790,7 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
 
   async createBatch(input: CreateBatchInput): Promise<Batch> {
     assertValidCreateBatchInput(input);
+    const trimmedCode = input.code.trim();
     const existingSnap = await get(ref(this.db, FIREBASE_PATHS.batches));
     if (existingSnap.exists()) {
       const existing = Object.values(existingSnap.val() as Record<string, Batch>);
@@ -502,12 +801,18 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
           `Batch Produksi ${label} (${activeSameType.code}) masih aktif. Selesaikan atau batalkan batch aktif terlebih dahulu.`,
         );
       }
+      const duplicateCode = existing.find(
+        (b) => typeof b.code === 'string' && b.code.trim().toLowerCase() === trimmedCode.toLowerCase(),
+      );
+      if (duplicateCode) {
+        throw new Error(`Kode Batch ${trimmedCode} sudah digunakan. Gunakan kode lain.`);
+      }
     }
 
-    const id = `batch_${input.type}_${Date.now()}`;
+    const id = `batch_${input.type}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const batch: Batch = {
       id,
-      code: input.code.trim(),
+      code: trimmedCode,
       type: input.type,
       status: 'active',
       startDate: input.startDate,
@@ -519,9 +824,24 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
       harvestYield: null,
       harvestUnit: input.inputUnit,
       createdBy: input.createdBy,
+      ...(input.createdByName?.trim() ? { createdByName: input.createdByName.trim() } : {}),
       notes: [],
     };
-    await set(ref(this.db, FIREBASE_PATHS.batchById(id)), batch);
+    const payload: Record<string, unknown> = {
+      id: batch.id,
+      code: batch.code,
+      type: batch.type,
+      status: batch.status,
+      startDate: batch.startDate,
+      targetHarvestDate: batch.targetHarvestDate,
+      inputMaterialDesc: batch.inputMaterialDesc,
+      inputAmount: batch.inputAmount,
+      inputUnit: batch.inputUnit,
+      harvestUnit: batch.harvestUnit,
+      createdBy: batch.createdBy,
+      ...(batch.createdByName ? { createdByName: batch.createdByName } : {}),
+    };
+    await set(ref(this.db, FIREBASE_PATHS.batchById(id)), payload);
     return batch;
   }
 
@@ -536,17 +856,18 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
       throw new Error('Batch Produksi tidak ditemukan.');
     }
     const existing = normalizeBatch(batchId, snap.val() as Partial<Batch>);
-    const notes = [
-      ...existing.notes,
-      {
-        id: `note_${Date.now()}`,
-        timestamp: Date.now(),
-        author,
-        text: trimmed,
-      },
-    ];
-    await update(batchRef, { notes });
-    return { ...existing, id: batchId, notes };
+    if (existing.status !== 'active') {
+      throw new Error('Batch Produksi yang sudah diarsipkan tidak dapat ditambahkan catatan.');
+    }
+    const now = this.getServerNowMs();
+    const note: BatchNote = {
+      id: createNoteId('note', now),
+      timestamp: now,
+      author,
+      text: trimmed,
+    };
+    await set(ref(this.db, `${FIREBASE_PATHS.batchById(batchId)}/notes/${note.id}`), note);
+    return { ...existing, id: batchId, notes: [...existing.notes, note] };
   }
 
   async harvestBatch(batchId: string, input: HarvestBatchInput): Promise<Batch> {
@@ -556,24 +877,37 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
       throw new Error('Batch Produksi tidak ditemukan.');
     }
     const existing = normalizeBatch(batchId, snap.val() as Partial<Batch>);
-    assertValidHarvestBatchInput(input, existing.startDate);
-    const notes = [...existing.notes];
-    if (input.harvestNote && input.harvestNote.trim()) {
-      notes.push({
-        id: `note_harvest_${Date.now()}`,
-        timestamp: input.actualHarvestDate,
-        author: input.author ?? existing.createdBy,
-        text: `Panen: ${input.harvestNote.trim()}`,
-      });
+    if (existing.status !== 'active') {
+      throw new Error('Hanya Batch Produksi yang masih aktif yang dapat dipanen.');
     }
-    const patch = {
+    assertValidHarvestBatchInput(input, existing.startDate);
+
+    const updatePayload: Record<string, unknown> = {
       status: 'harvested' as const,
       actualHarvestDate: input.actualHarvestDate,
       harvestYield: input.harvestYield,
-      notes,
     };
-    await update(batchRef, patch);
-    return { ...existing, ...patch, id: batchId };
+    const nextNotes = [...existing.notes];
+    if (input.harvestNote && input.harvestNote.trim()) {
+      const note: BatchNote = {
+        id: createNoteId('note_harvest', input.actualHarvestDate),
+        timestamp: input.actualHarvestDate,
+        author: input.author ?? existing.createdByName ?? existing.createdBy,
+        text: `Panen: ${input.harvestNote.trim()}`,
+      };
+      updatePayload[`notes/${note.id}`] = note;
+      nextNotes.push(note);
+    }
+
+    await update(batchRef, updatePayload);
+    return {
+      ...existing,
+      id: batchId,
+      status: 'harvested',
+      actualHarvestDate: input.actualHarvestDate,
+      harvestYield: input.harvestYield,
+      notes: nextNotes,
+    };
   }
 
   async cancelBatch(batchId: string, reason?: string, author?: string): Promise<Batch> {
@@ -583,23 +917,34 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
       throw new Error('Batch Produksi tidak ditemukan.');
     }
     const existing = normalizeBatch(batchId, snap.val() as Partial<Batch>);
-    const now = Date.now();
-    const notes = [...existing.notes];
-    if (reason && reason.trim()) {
-      notes.push({
-        id: `note_cancel_${now}`,
-        timestamp: now,
-        author: author ?? existing.createdBy,
-        text: `Dibatalkan: ${reason.trim()}`,
-      });
+    if (existing.status !== 'active') {
+      throw new Error('Hanya Batch Produksi yang masih aktif yang dapat dibatalkan.');
     }
-    const patch = {
+    const now = this.getServerNowMs();
+    const updatePayload: Record<string, unknown> = {
       status: 'cancelled' as const,
       actualHarvestDate: now,
-      notes,
     };
-    await update(batchRef, patch);
-    return { ...existing, ...patch, id: batchId };
+    const nextNotes = [...existing.notes];
+    if (reason && reason.trim()) {
+      const note: BatchNote = {
+        id: createNoteId('note_cancel', now),
+        timestamp: now,
+        author: author ?? existing.createdByName ?? existing.createdBy,
+        text: `Dibatalkan: ${reason.trim()}`,
+      };
+      updatePayload[`notes/${note.id}`] = note;
+      nextNotes.push(note);
+    }
+
+    await update(batchRef, updatePayload);
+    return {
+      ...existing,
+      id: batchId,
+      status: 'cancelled',
+      actualHarvestDate: now,
+      notes: nextNotes,
+    };
   }
 
   async getSensorLogs(
@@ -607,29 +952,34 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
     endMs: number,
     maxRecords = 2000,
   ): Promise<SensorLog[]> {
+    const clampedLimit = Math.max(1, Math.min(2000, Math.floor(maxRecords)));
     const q = query(
       ref(this.db, FIREBASE_PATHS.sensorLogs),
       orderByChild('timestamp'),
       startAt(startMs),
       endAt(endMs),
-      limitToLast(maxRecords),
+      limitToLast(clampedLimit),
     );
     const snap = await get(q);
     if (!snap.exists()) {
       return [];
     }
-    const raw = snap.val() as Record<string, Omit<SensorLog, 'id'>>;
+    const raw = snap.val() as Record<string, Partial<Omit<SensorLog, 'id'>>>;
     return Object.entries(raw)
-      .map(([id, item]) => ({ ...item, id }))
+      .map(([id, item]) => normalizeSensorLog(id, item))
       .sort((a, b) => a.timestamp - b.timestamp);
   }
 
   async upsertUser(input: UpsertUserInput): Promise<UserProfile> {
-    const uid = input.uid?.trim();
-    if (!uid) {
+    const rawUid = input.uid?.trim();
+    if (!rawUid) {
       throw new Error(
         'Pada Mode Firebase Live, buat akun autentikasi baru terlebih dahulu di Firebase Console lalu daftarkan UID-nya di sini.',
       );
+    }
+    const uid = assertValidFirebaseUid(rawUid);
+    if (this.auth.currentUser?.uid === uid && (input.role !== 'admin' || !input.active)) {
+      throw new Error('Admin tidak dapat menonaktifkan atau menurunkan peran akunnya sendiri.');
     }
     const name = input.name.trim();
     const email = input.email.trim().toLowerCase();
@@ -647,17 +997,22 @@ export class FirebaseMonitoringRepository implements MonitoringRepository {
   }
 
   async toggleUserActive(uid: string, active: boolean): Promise<UserProfile> {
-    const userRef = ref(this.db, FIREBASE_PATHS.userById(uid));
+    const safeUid = assertValidFirebaseUid(uid);
+    if (this.auth.currentUser?.uid === safeUid && !active) {
+      throw new Error('Admin tidak dapat menonaktifkan akunnya sendiri.');
+    }
+    const userRef = ref(this.db, FIREBASE_PATHS.userById(safeUid));
     const snap = await get(userRef);
     if (!snap.exists()) {
       throw new Error('Akun pengguna tidak ditemukan di Firebase RTDB.');
     }
     const existing = snap.val() as Omit<UserProfile, 'uid'>;
     await update(userRef, { active });
-    return { ...existing, uid, active };
+    return { ...existing, uid: safeUid, active };
   }
 
   dispose(): void {
+    this.disposed = true;
     this.clearAllWaiters('Koneksi Firebase ditutup.');
     this.activeUnsubs.forEach((unsub) => unsub());
     this.activeUnsubs.clear();

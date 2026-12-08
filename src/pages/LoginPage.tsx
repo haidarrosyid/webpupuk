@@ -4,12 +4,13 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
 export function LoginPage() {
-  const { user, dataSourceMode, isProductionLocked, login } = useAuth();
+  const { user, dataSourceMode, isProductionLocked, login, switchDataSource } = useAuth();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [switchingMode, setSwitchingMode] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (user) {
@@ -17,10 +18,27 @@ export function LoginPage() {
   }
 
   const showDemoQuickFill = dataSourceMode === 'mock' && !isProductionLocked;
+  const showBackToSimulation = dataSourceMode === 'firebase' && !isProductionLocked;
+
+  const handleBackToSimulation = async () => {
+    setError(null);
+    setSwitchingMode(true);
+    try {
+      await switchDataSource('mock');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal kembali ke Mode Simulasi.');
+    } finally {
+      setSwitchingMode(false);
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!email.trim() || !password) {
+      setError('Email pengguna dan kata sandi wajib diisi.');
+      return;
+    }
     setSubmitting(true);
     try {
       await login(email, password);
@@ -98,6 +116,7 @@ export function LoginPage() {
 
           {error && (
             <div
+              id="login-error"
               role="alert"
               className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-400 bg-amber-50 px-3.5 py-3 text-sm font-medium text-amber-950"
             >
@@ -106,14 +125,14 @@ export function LoginPage() {
             </div>
           )}
 
-          <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
+          <form noValidate onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
             <div>
               <label htmlFor="login-email" className="block text-sm font-semibold text-[#0F1F16]">
                 Email Pengguna
               </label>
               <div className="relative mt-1.5">
                 <Mail
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600"
                   aria-hidden="true"
                 />
                 <input
@@ -121,6 +140,8 @@ export function LoginPage() {
                   type="email"
                   required
                   autoComplete="email"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'login-error' : undefined}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="operator@tpst.id"
@@ -138,7 +159,7 @@ export function LoginPage() {
               </label>
               <div className="relative mt-1.5">
                 <Lock
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600"
                   aria-hidden="true"
                 />
                 <input
@@ -146,6 +167,8 @@ export function LoginPage() {
                   type="password"
                   required
                   autoComplete="current-password"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'login-error' : undefined}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Masukkan kata sandi"
@@ -187,6 +210,27 @@ export function LoginPage() {
               <p className="mt-2.5 text-[11px] text-amber-900">
                 Panel ini otomatis tersembunyi pada build produksi (VITE_DATA_SOURCE=firebase).
               </p>
+            </div>
+          )}
+
+          {showBackToSimulation && (
+            <div className="mt-6 rounded-xl border border-hydro-200 bg-hydro-50/80 p-4">
+              <div className="text-xs font-bold text-hydro-900">
+                Sumber Data Aktif: Firebase Live
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-slate-700">
+                Masuk menggunakan akun Firebase Authentication yang terdaftar pada node{' '}
+                <code className="font-mono text-[11px] font-semibold">/users/{'{uid}'}</code>, atau
+                kembali ke Mode Simulasi lokal untuk pengujian demo.
+              </p>
+              <button
+                type="button"
+                disabled={switchingMode}
+                onClick={() => void handleBackToSimulation()}
+                className="mt-3 min-h-[44px] w-full rounded-xl border border-hydro-700 bg-white px-3 py-2 text-xs font-bold text-hydro-900 transition-colors hover:bg-hydro-100 active:bg-hydro-200 disabled:opacity-60"
+              >
+                {switchingMode ? 'Mengalihkan ke Mode Simulasi...' : 'Kembali ke Mode Simulasi'}
+              </button>
             </div>
           )}
         </div>

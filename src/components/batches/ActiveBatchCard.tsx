@@ -1,7 +1,11 @@
 import { Droplet, Leaf, Lock, Plus } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Batch, BatchType } from '../../types/monitoring';
-import { formatDateShort } from '../../utils/dateFormatting';
+import {
+  computeBatchDayProgress,
+  formatDateShort,
+  formatDateTimeShortWib,
+} from '../../utils/dateFormatting';
 
 export interface ActiveBatchCardProps {
   type: BatchType;
@@ -11,15 +15,6 @@ export interface ActiveBatchCardProps {
   onAddNote: (batchId: string, text: string) => Promise<void>;
   onRequestHarvest: (batch: Batch) => void;
   onRequestCancel: (batch: Batch) => void;
-}
-
-function formatDateTimeShort(ts: number): string {
-  return new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(ts));
 }
 
 export function ActiveBatchCard({
@@ -84,10 +79,7 @@ export function ActiveBatchCard({
     );
   }
 
-  const totalDays = Math.max(1, Math.round((batch.targetHarvestDate - batch.startDate) / 86_400_000));
-  const elapsedDays = Math.max(1, Math.floor((nowMs - batch.startDate) / 86_400_000) + 1);
-  const clampedDays = Math.min(elapsedDays, totalDays);
-  const progressFrac = Math.min(1, clampedDays / totalDays);
+  const { clampedDays, totalDays, progressFrac } = computeBatchDayProgress(batch, nowMs);
   const circ = 2 * Math.PI * 24;
 
   const handleNoteSubmit = async (e: FormEvent) => {
@@ -176,7 +168,7 @@ export function ActiveBatchCard({
           </span>
         </div>
         <p className="mt-1 text-xs text-slate-700">
-          {batch.inputMaterialDesc} · Oleh: {batch.createdBy}
+          {batch.inputMaterialDesc} · Oleh: {batch.createdByName ?? batch.createdBy}
         </p>
       </div>
 
@@ -198,7 +190,7 @@ export function ActiveBatchCard({
                 className="rounded-xl border border-surface-border bg-white px-3 py-2 text-xs text-slate-700"
               >
                 <span className="font-semibold text-slate-600">
-                  {formatDateTimeShort(note.timestamp)} · {note.author}:
+                  {formatDateTimeShortWib(note.timestamp)} · {note.author}:
                 </span>{' '}
                 <span>{note.text}</span>
               </div>

@@ -64,6 +64,9 @@
     "requestedBy": "seed",
     "requestedAt": 0
   },
+  "deviceAuth": {
+    "GANTI_DENGAN_UID_ESP32_ANDA": true
+  },
   "users": {
     "GANTI_DENGAN_UID_ADMIN_ANDA": {
       "name": "Muchammad Haidar Rosyid",

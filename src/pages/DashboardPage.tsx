@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { AlertBannerList } from '../components/dashboard/AlertBannerList';
 import { LiquidFertilizerCard } from '../components/dashboard/LiquidFertilizerCard';
@@ -6,7 +6,7 @@ import { PowerSummaryBar } from '../components/dashboard/PowerSummaryBar';
 import { SharedMixerPanel } from '../components/dashboard/SharedMixerPanel';
 import { SolidFertilizerCard } from '../components/dashboard/SolidFertilizerCard';
 import { SystemStatusHeader } from '../components/dashboard/SystemStatusHeader';
-import { useMonitoring } from '../contexts/MonitoringContext';
+import { useMonitoring, useNowMs } from '../contexts/MonitoringContext';
 import { resolveActuatorCapabilities } from '../domain/actuatorPriority';
 import { evaluateAlerts, evaluateDeviceConnectivity } from '../domain/alertRules';
 import type { MixerMode } from '../types/monitoring';
@@ -20,7 +20,6 @@ export function DashboardPage() {
     config,
     batches,
     telemetryLoading,
-    nowMs,
     pendingFields,
     lastError,
     clearError,
@@ -29,6 +28,7 @@ export function DashboardPage() {
     triggerEmergencyStop,
     resetEmergencyStop,
   } = useMonitoring();
+  const nowMs = useNowMs();
 
   const [shredderConfirmOpen, setShredderConfirmOpen] = useState(false);
   const [resetEstopConfirmOpen, setResetEstopConfirmOpen] = useState(false);
@@ -48,6 +48,18 @@ export function DashboardPage() {
     [device, latestSensor, actuators, config, nowMs, commands],
   );
 
+  useEffect(() => {
+    if (shredderConfirmOpen && !capabilities.canControlShredder) {
+      setShredderConfirmOpen(false);
+    }
+  }, [shredderConfirmOpen, capabilities.canControlShredder]);
+
+  useEffect(() => {
+    if (resetEstopConfirmOpen && !capabilities.canResetEmergencyStop) {
+      setResetEstopConfirmOpen(false);
+    }
+  }, [resetEstopConfirmOpen, capabilities.canResetEmergencyStop]);
+
   const effectiveActuators = useMemo(
     () =>
       capabilities.isEmergencyStopActive && !actuators.emergencyStop
@@ -66,6 +78,7 @@ export function DashboardPage() {
   );
 
   const handleRequestShredderToggle = (nextOn: boolean) => {
+    if (!capabilities.canControlShredder) return;
     if (nextOn) {
       setShredderConfirmOpen(true);
       return;
@@ -74,11 +87,16 @@ export function DashboardPage() {
   };
 
   const handleConfirmShredderOn = async () => {
+    if (!capabilities.canControlShredder) {
+      setShredderConfirmOpen(false);
+      return;
+    }
     setShredderConfirmOpen(false);
     await sendCommand({ shredder: true });
   };
 
   const handleChangeMixerMode = (mode: MixerMode) => {
+    if (!capabilities.canControlMixer) return;
     if (mode === 'AUTO') {
       void sendCommand({ mixerMode: 'AUTO', mixerManualRun: false });
     } else {
@@ -87,9 +105,31 @@ export function DashboardPage() {
   };
 
   const handleConfirmResetEmergencyStop = async () => {
+    if (!capabilities.canResetEmergencyStop) {
+      setResetEstopConfirmOpen(false);
+      return;
+    }
     setResetEstopConfirmOpen(false);
     await resetEmergencyStop();
   };
+
+  if (telemetryLoading) {
+    return (
+      <div className="space-y-4">
+        <div
+          role="status"
+          aria-live="polite"
+          className="pro-card border-hydro-200 bg-hydro-50 px-5 py-6 text-sm font-semibold text-hydro-900"
+        >
+          Memuat data telemetri awal dari perangkat ESP32 dan Firebase RTDB...
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-hidden="true">
+          <div className="pro-card h-64 bg-surface-muted/60 p-5" />
+          <div className="pro-card h-64 bg-surface-muted/60 p-5" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -104,19 +144,7 @@ export function DashboardPage() {
         onRequestResetEmergencyStop={() => setResetEstopConfirmOpen(true)}
       />
 
-      {telemetryLoading && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="rounded-xl border border-hydro-200 bg-hydro-50 px-4 py-3 text-sm font-semibold text-hydro-900"
-        >
-          Memuat data telemetri awal dari perangkat ESP32 dan Firebase RTDB...
-        </div>
-      )}
-
-      {!telemetryLoading && (
-        <AlertBannerList alerts={alerts} lastError={lastError} onClearError={clearError} />
-      )}
+      <AlertBannerList alerts={alerts} lastError={lastError} onClearError={clearError} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <SolidFertilizerCard
@@ -146,7 +174,10 @@ export function DashboardPage() {
         capabilities={capabilities}
         mixerPending={Boolean(pendingFields.mixerMode || pendingFields.mixerManualRun)}
         onChangeMode={handleChangeMixerMode}
-        onToggleManualRun={(nextRun) => void sendCommand({ mixerMode: 'MANUAL', mixerManualRun: nextRun })}
+        onToggleManualRun={(nextRun) => {
+          if (!capabilities.canControlMixer) return;
+          void sendCommand({ mixerMode: 'MANUAL', mixerManualRun: nextRun });
+        }}
       />
 
       <PowerSummaryBar power={latestSensor.power} />
@@ -159,6 +190,7 @@ export function DashboardPage() {
         badgeLabel="Konfirmasi Pengaman"
         variant="warning"
         loading={Boolean(pendingFields.shredder)}
+        confirmDisabled={!capabilities.canControlShredder}
         onConfirm={() => void handleConfirmShredderOn()}
         onCancel={() => setShredderConfirmOpen(false)}
       />
@@ -171,6 +203,7 @@ export function DashboardPage() {
         badgeLabel="Konfirmasi Pengaman"
         variant="danger"
         loading={Boolean(pendingFields.emergencyStop)}
+        confirmDisabled={!capabilities.canResetEmergencyStop}
         onConfirm={() => void handleConfirmResetEmergencyStop()}
         onCancel={() => setResetEstopConfirmOpen(false)}
       />

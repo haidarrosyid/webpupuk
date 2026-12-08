@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="swimlane-batch-export-2c-title swimlane-batch-export-2c-desc" id="d-2c-batch-export-v2-root">
         <title id="swimlane-batch-export-2c-title">Swimlane Manajemen Batch Produksi dan Export CSV</title>
-        <desc id="swimlane-batch-export-2c-desc">Diagram swimlane tiga jalur yang memetakan pembuatan batch aktif, tiga cabang independen catatan panen dan pembatalan, hingga kueri sensorLogs terindeks dan ekspor CSV.</desc>
+        <desc id="swimlane-batch-export-2c-desc">Diagram swimlane tiga jalur yang memetakan pembuatan batch aktif, tiga cabang independen catatan panen dan pembatalan, hingga kueri sensorLogs terindeks dan Export CSV.</desc>
         <defs>
       <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;family=Noto+Serif:ital@0;1&amp;family=Noto+Sans+KR:wght@400;500;600&amp;family=Noto+Serif+KR:wght@400&amp;family=Noto+Sans+TC:wght@400;500;600&amp;family=Noto+Serif+TC:wght@400&amp;display=swap');
       #d-2c-batch-export-v2-root { --color-paper:   #F4F8F5;
@@ -86,7 +86,7 @@
         <rect x="212" y="288" width="44" height="12" rx="2" fill="none" stroke="#0F1F16" stroke-opacity="0.40" stroke-width="0.8"/>
         <text x="234" y="297" fill="#475E52" font-size="7" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GUARD</text>
         <text x="292" y="316" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif" text-anchor="middle">Cek Invarian Aktif</text>
-        <text x="292" y="332" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">maks 1 active/tipe</text>
+        <text x="292" y="332" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">maks 1 active/jenis</text>
         <text x="292" y="346" fill="#475E52" font-size="9" font-family="'Fira Code', ui-monospace, monospace" text-anchor="middle">tolak jika duplikat</text>
         <rect x="204" y="484" width="176" height="80" rx="6" fill="#F4F8F5"/>
         <rect x="204" y="484" width="176" height="80" rx="6" fill="#137035" stroke="#137035" stroke-width="1.2" fill-opacity="0.08"/>

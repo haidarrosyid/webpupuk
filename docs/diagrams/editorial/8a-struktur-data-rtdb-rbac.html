@@ -177,7 +177,7 @@
         <text x="72" y="440" fill="#0F1F16" font-size="12" font-weight="600" font-family="'Plus Jakarta Sans', system-ui, sans-serif">/actuators/reported</text>
         <line x1="72" y1="448" x2="368" y2="448" stroke="rgba(15,31,22,0.14)" stroke-width="0.8"/>
         <text x="72" y="464" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">shredder · waterPump · mixerMode</text>
-        <text x="72" y="480" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">mixerRunning · timerSec · dosing · eStop</text>
+        <text x="72" y="480" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">mixerTimerRemainingSec · dosing · eStop</text>
         <rect x="60" y="512" width="320" height="92" rx="6" fill="#F4F8F5"/>
         <rect x="60" y="512" width="320" height="92" rx="6" fill="rgba(15,31,22,0.05)" stroke="#3E5549" stroke-width="1"/>
         <rect x="72" y="520" width="76" height="12" rx="2" fill="none" stroke="#3E5549" stroke-opacity="0.40" stroke-width="0.8"/>
@@ -208,7 +208,7 @@
         <text x="492" y="468" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">code · type: solid | liquid</text>
         <text x="492" y="484" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">status: active | harvested | cancelled</text>
         <text x="492" y="500" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">startDate · targetHarvestDate</text>
-        <text x="492" y="516" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">actualHarvestDate? · createdBy: uid</text>
+        <text x="492" y="516" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">actualHarvestDate? · createdBy/Name</text>
         <text x="492" y="532" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">inputMaterialDesc · inputAmount/Unit</text>
         <text x="492" y="548" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">harvestYield? · harvestUnit</text>
         <text x="492" y="564" fill="#3E5549" font-size="9" font-family="'Fira Code', ui-monospace, monospace">notes/{noteId}: {ts, author, text}</text>
@@ -259,7 +259,7 @@
           <span class="card-dot link"></span>
           <h3>Khusus Tulis ESP32</h3>
         </div>
-        <ul><li>Aplikasi web dilarang menulis ke /device, /sensors, /actuators, maupun /sensorLogs.</li><li>/sensorLogs mengindeks timestamp (.indexOn) untuk query riwayat maksimal 2000 baris.</li></ul>
+        <ul><li>Aplikasi web dilarang menulis ke Zona 1; hak tulis hanya diberikan bagi UID terdaftar di /deviceAuth/{esp32Uid}.</li><li>/sensorLogs mengindeks timestamp (.indexOn) untuk query riwayat maksimal 2000 baris.</li></ul>
       </div>
       <div class="card">
         <p class="eyebrow">ZONA 2 · KONTROL &amp; BATCH</p>
@@ -267,7 +267,7 @@
           <span class="card-dot accent"></span>
           <h3>Desired State &amp; Invarian</h3>
         </div>
-        <ul><li>/commands menerapkan TTL serverTimestamp 15 dtk, rollback UI 10 dtk, dan E-Stop latch.</li><li>/batches menjaga maksimal 1 batch aktif per tipe (solid dan liquid) beserta sub-node notes.</li></ul>
+        <ul><li>/commands menerapkan TTL serverTimestamp 15 dtk, rollback UI 10 dtk, dan E-Stop latch.</li><li>/batches menjaga maksimal 1 batch aktif per jenis (solid dan liquid) beserta sub-node notes/{noteId}.</li></ul>
       </div>
       <div class="card">
         <p class="eyebrow">ZONA 3 · RBAC</p>
@@ -280,7 +280,7 @@
     </section>
     <footer class="footer">
       <span>TPST UNDIP · Sistem Monitoring &amp; Kontrol Fermentasi Pupuk Organik</span>
-      <span>Profil: tpst-undip · Sumber: src/services/firebasePaths.ts &amp; database.rules.json</span>
+      <span>Profil: tpst-undip · Sumber: src/config/firebasePaths.ts &amp; database.rules.json</span>
     </footer>
   </div>
 </body>

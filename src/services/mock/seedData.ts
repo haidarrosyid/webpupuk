@@ -74,7 +74,8 @@ export function createSeedState(nowMs: number = Date.now()): MockPersistedState 
       inputUnit: 'kg',
       harvestYield: null,
       harvestUnit: 'kg',
-      createdBy: 'Operator TPST 1',
+      createdBy: 'uid_operator_01',
+      createdByName: 'Operator TPST 1',
       notes: [
         {
           id: 'note_s1',
@@ -103,7 +104,8 @@ export function createSeedState(nowMs: number = Date.now()): MockPersistedState 
       inputUnit: 'L',
       harvestYield: null,
       harvestUnit: 'L',
-      createdBy: 'Operator TPST 1',
+      createdBy: 'uid_operator_01',
+      createdByName: 'Operator TPST 1',
       notes: [
         {
           id: 'note_l1',
@@ -126,7 +128,8 @@ export function createSeedState(nowMs: number = Date.now()): MockPersistedState 
       inputUnit: 'kg',
       harvestYield: 54,
       harvestUnit: 'kg',
-      createdBy: 'Operator TPST 1',
+      createdBy: 'uid_operator_01',
+      createdByName: 'Operator TPST 1',
       notes: [
         {
           id: 'note_s0',
@@ -149,7 +152,8 @@ export function createSeedState(nowMs: number = Date.now()): MockPersistedState 
       inputUnit: 'L',
       harvestYield: 132,
       harvestUnit: 'L',
-      createdBy: 'Muchammad Haidar Rosyid',
+      createdBy: 'uid_admin_01',
+      createdByName: 'Muchammad Haidar Rosyid',
       notes: [
         {
           id: 'note_l0',

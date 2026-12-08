@@ -89,7 +89,7 @@ export function getMixerEffectiveReason(
   if (actuators.mixerMode === 'MANUAL') {
     return actuators.mixerRunning
       ? 'Override Manual Aktif (dinyalakan Operator TPST)'
-      : 'Mode Manual (Siaga / Mati)';
+      : 'Override Manual Aktif (Mati, otomasi ditahan)';
   }
 
   if (actuators.mixerRunning) {

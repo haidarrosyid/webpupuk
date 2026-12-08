@@ -1,5 +1,5 @@
 import { AlertTriangle, OctagonAlert } from 'lucide-react';
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { useDialogFocusTrap } from '../../hooks/useDialogFocusTrap';
 
 export interface ConfirmModalProps {
@@ -11,6 +11,8 @@ export interface ConfirmModalProps {
   badgeLabel?: string;
   variant: 'danger' | 'warning';
   loading?: boolean;
+  confirmDisabled?: boolean;
+  children?: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -24,6 +26,8 @@ export function ConfirmModal({
   badgeLabel = 'Konfirmasi Tindakan',
   variant,
   loading = false,
+  confirmDisabled = false,
+  children,
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
@@ -44,7 +48,7 @@ export function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0D261C]/60 p-4 backdrop-blur-[1px] sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-shell-bg/60 p-4 backdrop-blur-[1px] sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
@@ -52,8 +56,8 @@ export function ConfirmModal({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className={`max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border-2 bg-white p-6 shadow-2xl ${
-          isDanger ? 'border-red-600' : 'border-amber-500'
+        className={`max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border-2 bg-white p-6 shadow-2xl ${
+          isDanger ? 'border-red-600' : 'border-amber-600'
         }`}
       >
         <div className="flex items-start gap-3.5">
@@ -83,21 +87,23 @@ export function ConfirmModal({
           </div>
         </div>
 
+        {children}
+
         <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
           <button
             ref={cancelBtnRef}
             type="button"
             disabled={loading}
             onClick={onCancel}
-            className="min-h-[44px] rounded-xl border border-surface-input bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 active:bg-slate-100"
+            className="min-h-[44px] rounded-xl border border-surface-input bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 active:bg-slate-100 disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
-            disabled={loading}
+            disabled={loading || confirmDisabled}
             onClick={onConfirm}
-            className={`min-h-[44px] rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition-colors ${
+            className={`min-h-[44px] rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition-colors disabled:border disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600 ${
               isDanger
                 ? 'bg-red-600 hover:bg-red-700 active:bg-red-800'
                 : 'bg-amber-700 hover:bg-amber-800 active:bg-amber-900'

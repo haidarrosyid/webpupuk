@@ -142,6 +142,8 @@ describe('BatchesPage', () => {
     expect(dialog).toHaveTextContent('Konfirmasi Tindakan');
     expect(dialog).not.toHaveTextContent('Konfirmasi Pengaman');
 
+    const reasonInput = within(dialog).getByLabelText(/Alasan Pembatalan/i);
+    await user.type(reasonInput, 'Kontaminasi plastik tercampur');
     await user.click(within(dialog).getByRole('button', { name: /Ya, Batalkan Batch/i }));
 
     const table = await screen.findByRole('table');

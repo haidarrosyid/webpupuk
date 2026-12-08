@@ -22,7 +22,7 @@ export function OperatorGuideModal({ open, onClose }: OperatorGuideModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D261C]/60 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-shell-bg/60 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="operator-guide-title"
@@ -30,7 +30,7 @@ export function OperatorGuideModal({ open, onClose }: OperatorGuideModalProps) {
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-brand-700/30 bg-white p-6 shadow-2xl"
+        className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-brand-700/30 bg-white p-6 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -63,7 +63,7 @@ export function OperatorGuideModal({ open, onClose }: OperatorGuideModalProps) {
             <h3 className="font-bold text-brand-800">1. Arti Warna Status Perangkat dan Sensor</h3>
             <p className="mt-1 text-slate-700">
               <strong>Hijau (ESP32 READY):</strong> perangkat online dan siap menerima perintah.{' '}
-              <strong>Kuning (Pembacaan Usang &gt; 60 dtk):</strong> perangkat masih terhubung, klik{' '}
+              <strong>Kuning (Pembacaan Usang, default &gt; 60 dtk):</strong> perangkat masih terhubung, klik{' '}
               <em>Baca Sensor Manual</em> untuk menyegarkan angka; kontrol manual tetap dapat
               digunakan. <strong>Merah (Perangkat Offline):</strong> cek WiFi dan panel daya ESP32;
               tombol manual dikunci otomatis kecuali tombol <em>Emergency Stop</em>.
@@ -102,7 +102,7 @@ export function OperatorGuideModal({ open, onClose }: OperatorGuideModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-800"
+            className="min-h-[44px] rounded-xl bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-800 active:bg-shell-bg"
           >
             Tutup Panduan
           </button>

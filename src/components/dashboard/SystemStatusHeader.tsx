@@ -25,7 +25,7 @@ export function SystemStatusHeader({
   onRequestResetEmergencyStop,
 }: SystemStatusHeaderProps) {
   return (
-    <section className="pro-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+    <section className="pro-card flex flex-col gap-4 p-4 xl:flex-row xl:items-center xl:justify-between xl:p-5">
       <div className="min-w-0">
         <h1 className="text-xl font-extrabold tracking-tight text-[#0F1F16] sm:text-2xl">
           Dashboard Operasional TPST
@@ -51,7 +51,8 @@ export function SystemStatusHeader({
             RTC: {device.rtcTime}
           </span>
           <span className="rounded-md bg-surface-canvas px-2 py-0.5 text-slate-700">
-            Pembacaan terakhir {connectivity.readingAgeSec} dtk lalu
+            Pembacaan terakhir{' '}
+            <span className="metric-value">{connectivity.readingAgeSec}</span> dtk lalu
           </span>
           {device.firmwareVersion && device.firmwareVersion !== '-' && (
             <span className="metric-value rounded-md border border-surface-border bg-surface-canvas px-2 py-0.5 text-[11px] font-semibold text-slate-700">
@@ -61,15 +62,15 @@ export function SystemStatusHeader({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+      <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
         <button
           type="button"
           disabled={!capabilities.canTriggerManualRead || manualReadPending}
           onClick={onManualRead}
-          className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border-2 border-brand-700 bg-white px-4 py-2.5 text-sm font-bold text-brand-800 transition-colors hover:bg-brand-50 active:bg-brand-100 disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600"
+          className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-brand-700 bg-white px-4 py-2.5 text-sm font-bold text-brand-800 transition-colors hover:bg-brand-50 active:bg-brand-100 disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600"
         >
           <RefreshCw
-            className={`h-4 w-4 ${manualReadPending ? 'animate-spin' : ''}`}
+            className={`h-4 w-4 shrink-0 ${manualReadPending ? 'animate-spin' : ''}`}
             aria-hidden="true"
           />
           <span>{manualReadPending ? 'Membaca Sensor...' : 'Baca Sensor Manual'}</span>
@@ -85,13 +86,11 @@ export function SystemStatusHeader({
                 ? 'Lepas status Emergency Stop melalui Konfirmasi Pengaman'
                 : 'Menunggu perangkat ESP32 kembali online untuk melepas Emergency Stop'
             }
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border-2 border-red-300 bg-red-800 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-red-900 active:bg-red-950 disabled:cursor-not-allowed disabled:bg-red-900/75"
+            className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 border-red-300 bg-red-800 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-red-900 active:bg-red-950 disabled:cursor-not-allowed disabled:bg-red-900/75"
           >
-            <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+            <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              {capabilities.isEmergencyStopPendingAck && connectivity.isOffline
-                ? 'E-Stop Terkunci (Offline)'
-                : 'Reset Emergency Stop'}
+              {connectivity.isOffline ? 'E-Stop Terkunci (Offline)' : 'Reset Emergency Stop'}
             </span>
           </button>
         ) : (
@@ -99,9 +98,9 @@ export function SystemStatusHeader({
             type="button"
             disabled={!capabilities.canTriggerEmergencyStop}
             onClick={onEmergencyStop}
-            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-red-700 active:bg-red-800"
+            className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-red-600 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-red-700 active:bg-red-800"
           >
-            <OctagonAlert className="h-4 w-4" aria-hidden="true" />
+            <OctagonAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Emergency Stop</span>
           </button>
         )}

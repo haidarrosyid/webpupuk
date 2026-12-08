@@ -34,7 +34,7 @@ function trimEnv(value: string | undefined): string {
 
 export function getAppEnv(rawEnv?: Record<string, string | undefined>): AppEnv {
   const source = rawEnv ?? (import.meta.env as Record<string, string | undefined>);
-  const rawMode = trimEnv(source.VITE_DATA_SOURCE);
+  const rawMode = trimEnv(source.VITE_DATA_SOURCE).toLowerCase();
   const dataSource: DataSourceMode = rawMode === 'firebase' ? 'firebase' : 'mock';
 
   return {
@@ -51,10 +51,24 @@ export function getAppEnv(rawEnv?: Record<string, string | undefined>): AppEnv {
   };
 }
 
+function isValidHttpsUrl(value: string): boolean {
+  if (value.length === 0) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export function getMissingFirebaseEnvKeys(env: AppEnv = getAppEnv()): string[] {
-  return REQUIRED_FIREBASE_KEY_MAP.filter(({ field }) => env.firebase[field].length === 0).map(
-    ({ envKey }) => envKey,
-  );
+  return REQUIRED_FIREBASE_KEY_MAP.filter(({ field }) => {
+    const value = env.firebase[field];
+    if (field === 'databaseURL') {
+      return !isValidHttpsUrl(value);
+    }
+    return value.length === 0;
+  }).map(({ envKey }) => envKey);
 }
 
 export function isFirebaseConfigured(env: AppEnv = getAppEnv()): boolean {

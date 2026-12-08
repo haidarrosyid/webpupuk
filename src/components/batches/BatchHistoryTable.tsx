@@ -15,7 +15,7 @@ export function BatchHistoryTable({ archivedBatches }: BatchHistoryTableProps) {
           Arsip Batch Produksi (Panen &amp; Dibatalkan)
         </h2>
         <span className="text-xs font-semibold text-slate-600">
-          {archivedBatches.length} arsip tersimpan
+          <span className="metric-value">{archivedBatches.length}</span> arsip tersimpan
         </span>
       </div>
 
@@ -25,21 +25,24 @@ export function BatchHistoryTable({ archivedBatches }: BatchHistoryTableProps) {
         </p>
       ) : (
         <>
-          <p className="mt-2 text-xs text-slate-600 sm:hidden">
+          <p className="mt-2 text-xs text-slate-600 lg:hidden">
             Geser tabel ke kanan untuk melihat hasil panen dan tombol laporan CSV.
           </p>
           <div className="mt-3 overflow-x-auto sm:mt-4">
-            <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+            <table
+              aria-label="Tabel arsip Batch Produksi TPST UNDIP"
+              className="w-full min-w-[760px] border-collapse text-left text-xs"
+            >
               <thead>
                 <tr className="border-b border-surface-border bg-surface-canvas text-slate-600">
-                  <th className="rounded-l-lg px-3.5 py-2.5 font-bold whitespace-nowrap">Kode Batch</th>
-                  <th className="px-3.5 py-2.5 font-bold whitespace-nowrap">Jenis</th>
-                  <th className="px-3.5 py-2.5 font-bold whitespace-nowrap">Status</th>
-                  <th className="px-3.5 py-2.5 font-bold whitespace-nowrap">Bahan Masuk</th>
-                  <th className="px-3.5 py-2.5 font-bold whitespace-nowrap">Hasil Panen</th>
-                  <th className="px-3.5 py-2.5 font-bold whitespace-nowrap">Periode Fermentasi</th>
-                  <th className="px-3.5 py-2.5 font-bold whitespace-nowrap">Catatan</th>
-                  <th className="rounded-r-lg px-3.5 py-2.5 text-right font-bold whitespace-nowrap">Aksi Laporan</th>
+                  <th scope="col" className="rounded-l-lg px-3.5 py-2.5 font-bold whitespace-nowrap">Kode Batch</th>
+                  <th scope="col" className="px-3.5 py-2.5 font-bold whitespace-nowrap">Jenis</th>
+                  <th scope="col" className="px-3.5 py-2.5 font-bold whitespace-nowrap">Status</th>
+                  <th scope="col" className="px-3.5 py-2.5 font-bold whitespace-nowrap">Bahan Masuk</th>
+                  <th scope="col" className="px-3.5 py-2.5 font-bold whitespace-nowrap">Hasil Panen</th>
+                  <th scope="col" className="px-3.5 py-2.5 font-bold whitespace-nowrap">Periode Fermentasi</th>
+                  <th scope="col" className="px-3.5 py-2.5 font-bold whitespace-nowrap">Catatan</th>
+                  <th scope="col" className="rounded-r-lg px-3.5 py-2.5 text-right font-bold whitespace-nowrap">Aksi Laporan</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-border">
